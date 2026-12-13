@@ -255,42 +255,59 @@ const $=id=>document.getElementById(id), N=1200, channels=3, colors=['#ff709f','
 const rawRing=Array.from({length:3},()=>new Uint16Array(N)), ring=Array.from({length:3},()=>new Float32Array(N)), events=Array.from({length:4},()=>[]), dcBaseline=[null,null,null], channelSamples=[0,0,0];
 let cursor=0, frameCount=0, active=false, paused=false, bleDevice=null, bleServer=null, bleCharacteristic=null, parser=[], totalFrames=0, lastRateAt=performance.now(), rateFrames=0, selectedLevelAt=0, audioPhase=0, audioCurrent=0, audioGain=null, firstPacket=false;
 let sampleCounter=0, record=false, recordStart=0, recordFrames=0, recordBytes=0, csvRows=[], audioCtx=null, audioNode=null, audioQueue=[[],[],[]], audioWrite=0;
-const det=Array.from({length:4},()=>({prev2:0,prev:0,envelope:0,noise:4,lastCandidate:-1,lastS1:-1,lastS2:-1,intervals:[],bpm:null,s1:0,s2:0,peak:0}));
+const det=Array.from({length:4},()=>({prev2:0,prev:0,envelope:0,noise:4,lastCandidate:-1,lastS1:-1,lastS2:-1,pendingCandidate:null,intervals:[],bpm:null,s1:0,s2:0,peak:0}));
 const fmtBytes=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
 function status(s){$('status').textContent=s}
 function setConnected(on){active=on;$('btBtn').disabled=on;$('disconnectBtn').disabled=!on;$('pauseBtn').disabled=!on;$('recordBtn').disabled=!on;}
 function frame(a,b,c){const vals=[a,b,c],centered=[];if(window.electroHeartFhrProcess)window.electroHeartFhrProcess(vals);for(let i=0;i<3;i++){const v=vals[i];if(dcBaseline[i]===null)dcBaseline[i]=v;dcBaseline[i]+=(v-dcBaseline[i])*0.002;const signal=v-dcBaseline[i];centered.push(signal);rawRing[i][cursor]=v;ring[i][cursor]=signal;channelSamples[i]++;$('adc'+(i+1)).textContent=v;$('baseline'+(i+1)).textContent=Math.round(dcBaseline[i]);$('envelope'+(i+1)).textContent=Math.round(Math.abs(signal));if(audioNode){audioQueue[i].push(Math.max(-1,Math.min(1,signal/700)));if(audioQueue[i].length>4096)audioQueue[i].splice(0,2048);}detect(i,signal)}detect(3,(centered[0]+centered[1]+centered[2])/3);cursor=(cursor+1)%N;frameCount++;totalFrames++;rateFrames++;$('frameStatus').textContent='Received frames: '+totalFrames.toLocaleString();if(record){const t=(performance.now()-recordStart).toFixed(2);const row=[t,a,b,c,dcBaseline[0],dcBaseline[1],dcBaseline[2],Math.abs(centered[0]),Math.abs(centered[1]),Math.abs(centered[2]),det[0].s1,det[0].s2,det[1].s1,det[1].s2,det[2].s1,det[2].s2,det[3].s1,det[3].s2,det[0].bpm??'',det[1].bpm??'',det[2].bpm??'',det[3].bpm??''].join(',');csvRows.push(row);recordFrames++;recordBytes+=row.length+2;if(recordFrames%200===0){$('recordRows').textContent=recordFrames.toLocaleString();$('recordSize').textContent=fmtBytes(recordBytes)}}}
+function acceptS1(i,candidate,sr){
+ const d=det[i];
+ if(d.lastS1>=0){
+  const interval=(candidate.sample-d.lastS1)/sr;
+  if(interval<0.35)return;
+  if(interval>2.0){d.intervals=[];d.bpm=null;}
+  else{
+   d.intervals.push(interval);if(d.intervals.length>5)d.intervals.shift();
+   const sorted=[...d.intervals].sort((a,b)=>a-b),median=sorted[Math.floor(sorted.length/2)];
+   const estimate=Math.round(60/median);
+   if(sorted.length>=2&&estimate>=30&&estimate<=170)d.bpm=estimate;
+  }
+ }
+ d.lastS1=candidate.sample;d.s1++;d.peak=candidate.amplitude;
+ if(i<3){
+  $('bpm'+(i+1)).textContent=d.bpm===null?'--':d.bpm+' BPM';
+  $('statBpm'+(i+1)).textContent=d.bpm===null?'--':d.bpm+' BPM';
+  $('event'+(i+1)).textContent='S1: '+d.s1+' · S2: '+d.s2;
+  $('quality'+(i+1)).textContent=d.intervals.length>=2?'S1-to-S1 estimate':'Collecting S1 cycles';
+ }else $('avgBpm').textContent=d.bpm===null?'--':d.bpm+' BPM';
+ event(i,'S1','large peak');updateConsensus();updateAnalysisSelection();
+}
 function detect(i,v){
  const d=det[i],sr=Number($('sampleRate').value),ac=Math.abs(v);
- // Detection uses a short envelope only; rawRing and CSV samples remain untouched.
+ // Detect envelope maxima, then pair the two heart-sound peaks in a cycle.
+ // The stronger peak in each close pair is treated as S1; BPM uses S1-to-S1 only.
  d.envelope+=(ac-d.envelope)*0.12;
  d.noise+=(Math.min(d.envelope,40)-d.noise)*0.001;
- const threshold=Math.max(8,d.noise*2.6);
- const peak=d.prev;
+ const threshold=Math.max(8,d.noise*2.6),amplitude=d.prev;
  const isPeak=d.prev>d.prev2&&d.prev>=d.envelope&&d.prev>threshold;
  d.prev2=d.prev;d.prev=d.envelope;
- if(!isPeak||sampleCounter-d.lastCandidate<Math.round(sr*0.10))return;
- d.lastCandidate=sampleCounter;d.peak=peak;
- // Ignore closely spaced secondary heart-sound components (often S2) and noise.
- if(d.lastS1>=0){
-   const interval=(sampleCounter-d.lastS1)/sr;
-   if(interval<0.35)return;
-   if(interval>2.0){d.intervals=[];d.bpm=null;}
-   else{
-     d.intervals.push(interval);if(d.intervals.length>5)d.intervals.shift();
-     const sorted=[...d.intervals].sort((a,b)=>a-b),median=sorted[Math.floor(sorted.length/2)];
-     const estimate=Math.round(60/median);
-     if(sorted.length>=2&&estimate>=30&&estimate<=170)d.bpm=estimate;
-   }
+ if(!isPeak||sampleCounter-d.lastCandidate<Math.round(sr*0.08))return;
+ d.lastCandidate=sampleCounter;
+ const candidate={sample:sampleCounter,amplitude};
+ if(!d.pendingCandidate){d.pendingCandidate=candidate;return;}
+ const separation=(candidate.sample-d.pendingCandidate.sample)/sr;
+ if(separation<=0.38){
+  const s1=candidate.amplitude>=d.pendingCandidate.amplitude?candidate:d.pendingCandidate;
+  d.pendingCandidate=null;
+  acceptS1(i,s1,sr);
+  d.s2++;
+  event(i,'S2','paired secondary peak');
+  if(i<3)$('event'+(i+1)).textContent='S1: '+d.s1+' · S2: '+d.s2;
+  return;
  }
- d.lastS1=sampleCounter;d.s1++;
- if(i<3){
-   $('bpm'+(i+1)).textContent=d.bpm===null?'--':d.bpm+' BPM';
-   $('statBpm'+(i+1)).textContent=d.bpm===null?'--':d.bpm+' BPM';
-   $('event'+(i+1)).textContent='Beats: '+d.s1;
-   $('quality'+(i+1)).textContent=d.intervals.length>=2?'estimated estimate':'Collecting beats';
- }else $('avgBpm').textContent=d.bpm===null?'--':d.bpm+' BPM';
- event(i,'BEAT','candidate');updateConsensus();updateAnalysisSelection();
+ // No paired secondary peak was found: finalize the previous dominant peak as S1.
+ acceptS1(i,d.pendingCandidate,sr);
+ d.pendingCandidate=candidate;
 }
 function event(i,type,label){const t=(sampleCounter/Number($('sampleRate').value)).toFixed(2),list=$('events');if(list.textContent==='No detected events yet.')list.textContent='';const el=document.createElement('div'),who=i===3?'AVERAGE':'MIC '+(i+1);el.innerHTML='<span style="color:'+colors[i]+'">'+who+'</span> · <b>'+type+' '+label+'</b> · '+t+' s';list.prepend(el);while(list.children.length>40)list.lastChild.remove();const a=events[i];a.push({t:Number(t),sample:sampleCounter,type});if(a.length>100)a.shift()}
 function updateConsensus(){const valid=det.slice(0,3).map(x=>x.bpm).filter(x=>x!==null);if(valid.length){const sorted=[...valid].sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);$('consensus').textContent=sorted.length%2?sorted[mid]+' BPM':Math.round((sorted[mid-1]+sorted[mid])/2)+' BPM'}else $('consensus').textContent='--';$('detectorState').textContent=valid.length?'Detector: '+valid.length+' channel(s) reporting':'Detector: collecting valid S1 cycles'}
@@ -407,28 +424,41 @@ function analyseOfflineCsv(csvText){
  }
  if(rows.length<Math.max(10,sr*0.5))throw new Error('Not enough valid raw ADC samples were found for analysis.');
  const selected=rows.map(v=>source==='avg'?(v[0]+v[1]+v[2])/3:v[Number(source)]);
- let baseline=selected[0],envelope=0,noise=4,prev2=0,prev=0,lastCandidate=-1,lastBeat=-1,intervals=[],points=[];
+ let baseline=selected[0],envelope=0,noise=4,prev2=0,prev=0,lastCandidate=-1,lastS1=-1,pending=null,intervals=[],points=[];
+ const finalizeOfflineS1=candidate=>{
+  if(lastS1>=0){
+   const interval=(candidate.sample-lastS1)/sr;
+   if(interval<0.35)return;
+   if(interval>2.0)intervals=[];
+   else{
+    intervals.push(interval);if(intervals.length>5)intervals.shift();
+    const sorted=[...intervals].sort((a,b)=>a-b),median=sorted[Math.floor(sorted.length/2)],bpm=Math.round(60/median);
+    if(sorted.length>=2&&bpm>=30&&bpm<=170)points.push({t:candidate.sample/sr,bpm});
+   }
+  }
+  lastS1=candidate.sample;
+ };
  for(let n=0;n<selected.length;n++){
   const signal=selected[n]-baseline;
   baseline+=(selected[n]-baseline)*0.002;
   const ac=Math.abs(signal);
   envelope+=(ac-envelope)*0.12;
   noise+=(Math.min(envelope,40)-noise)*0.001;
-  const threshold=Math.max(8,noise*2.6),isPeak=prev>prev2&&prev>=envelope&&prev>threshold;
+  const threshold=Math.max(8,noise*2.6),amplitude=prev;
+  const isPeak=prev>prev2&&prev>=envelope&&prev>threshold;
   prev2=prev;prev=envelope;
-  if(!isPeak||n-lastCandidate<Math.round(sr*0.10))continue;
+  if(!isPeak||n-lastCandidate<Math.round(sr*0.08))continue;
   lastCandidate=n;
-  if(lastBeat>=0){
-   const interval=(n-lastBeat)/sr;
-   if(interval<0.35)continue;
-   if(interval>2.0){intervals=[]}
-   else{
-    intervals.push(interval);if(intervals.length>5)intervals.shift();
-    const sorted=[...intervals].sort((a,b)=>a-b),median=sorted[Math.floor(sorted.length/2)],bpm=Math.round(60/median);
-    if(sorted.length>=2&&bpm>=30&&bpm<=170)points.push({t:n/sr,bpm});
-   }
+  const candidate={sample:n,amplitude};
+  if(!pending){pending=candidate;continue;}
+  const separation=(candidate.sample-pending.sample)/sr;
+  if(separation<=0.38){
+   finalizeOfflineS1(candidate.amplitude>=pending.amplitude?candidate:pending);
+   pending=null;
+  }else{
+   finalizeOfflineS1(pending);
+   pending=candidate;
   }
-  lastBeat=n;
  }
  offlineBpmPoints=points;
  const bpms=points.map(p=>p.bpm),duration=selected.length/sr;
@@ -466,10 +496,10 @@ setInterval(()=>{if(record){const s=Math.floor((performance.now()-recordStart)/1
 (()=>{
  const SR=2000, CAP=1800, raw=new Float32Array(CAP), processed=new Float32Array(CAP), trend=[];
  let pos=0, seen=0, running=false, base=0, hpPrevX=0,hpPrevY=0,lp=0,refBase=0,refHpX=0,refHpY=0,refLp=0,lmsWeight=0,notchX1=0,notchX2=0,notchY1=0,notchY2=0;
- let env=0,prevEnv=0,prevPrevEnv=0,noiseFloor=2,lastPeak=-1,lastBeat=-1,ibi=[],beatCount=0,startAt=0,lastAccepted=null,rawMin=4095,rawMax=0,absSum=0,sqSum=0,qualityTicks=0;
+ let env=0,detectEnv=0,prevDetectEnv=0,prevPrevDetectEnv=0,noiseFloor=2,lastPeak=-1,lastBeat=-1,pendingFhrPeak=null,ibi=[],beatCount=0,startAt=0,lastAccepted=null,rawMin=4095,rawMax=0,absSum=0,sqSum=0,qualityTicks=0;
  const el=id=>document.getElementById(id), channelName=i=>['MIC 1 · GPIO 34','MIC 2 · GPIO 35','MIC 3 · GPIO 32'][i];
  const alpha=(hz)=>1-Math.exp(-2*Math.PI*hz/SR);
- function resetFilters(){base=0;hpPrevX=0;hpPrevY=0;lp=0;refBase=0;refHpX=0;refHpY=0;refLp=0;lmsWeight=0;notchX1=notchX2=notchY1=notchY2=0;env=prevEnv=prevPrevEnv=0;noiseFloor=2;lastPeak=lastBeat=-1;ibi=[];beatCount=0;lastAccepted=null;trend.length=0;pos=seen=0;rawMin=4095;rawMax=0;absSum=sqSum=0;startAt=performance.now()}
+ function resetFilters(){base=0;hpPrevX=0;hpPrevY=0;lp=0;refBase=0;refHpX=0;refHpY=0;refLp=0;lmsWeight=0;notchX1=notchX2=notchY1=notchY2=0;env=detectEnv=prevDetectEnv=prevPrevDetectEnv=0;noiseFloor=2;lastPeak=lastBeat=-1;pendingFhrPeak=null;ibi=[];beatCount=0;lastAccepted=null;trend.length=0;pos=seen=0;rawMin=4095;rawMax=0;absSum=sqSum=0;startAt=performance.now()}
  function filterSample(x,reference){
   const mode=el('fhrFilter').value;
   const cutoff=mode==='wide'?10:20, low=mode==='wide'?250:150;
@@ -504,25 +534,44 @@ setInterval(()=>{if(record){const s=Math.floor((performance.now()-recordStart)/1
   if(den!=='off')noiseFloor+=(Math.min(Math.abs(out),25)-noiseFloor)*0.001;
   raw[pos]=x;processed[pos]=out;pos=(pos+1)%CAP;seen++;
   rawMin=Math.min(rawMin,rawAdc);rawMax=Math.max(rawMax,rawAdc);absSum+=Math.abs(out);sqSum+=out*out;qualityTicks++;
-  const detectorValue=den==='smooth'?env:Math.abs(out);
-  env+=(detectorValue-env)*0.06;
+  // Use the rectified acoustic envelope for peak timing; keep smoothing state separate.
+  const detectorValue=Math.abs(out);
+  detectEnv+=(detectorValue-detectEnv)*0.06;
   const threshold=Math.max(4,noiseFloor*2.4);
-  const peak=prevEnv>prevPrevEnv&&prevEnv>=env&&prevEnv>threshold;
-  prevPrevEnv=prevEnv;prevEnv=env;
-  if(peak&&seen-lastPeak>SR*0.12){
+  const peak=prevDetectEnv>prevPrevDetectEnv&&prevDetectEnv>=detectEnv&&prevDetectEnv>threshold;
+  const peakAmplitude=prevDetectEnv;
+  prevPrevDetectEnv=prevDetectEnv;prevDetectEnv=detectEnv;
+  if(peak&&seen-lastPeak>SR*0.08){
    lastPeak=seen;
-   if(lastBeat>=0){
-    const interval=(seen-lastBeat)/SR;
-    if(interval>=0.25&&interval<=1.2){
-     ibi.push(interval);if(ibi.length>5)ibi.shift();
-     const sorted=[...ibi].sort((a,b)=>a-b),med=sorted[Math.floor(sorted.length/2)],bpm=60/med;
-     if(sorted.length>=2&&bpm>=50&&bpm<=240){
-      lastAccepted=interval;beatCount++;trend.push({t:(performance.now()-startAt)/1000,bpm});
-      if(trend.length>180)trend.shift();
-     }
-    }else if(interval>1.2){ibi=[]}
+   const candidate={sample:seen,amplitude:peakAmplitude};
+   if(!pendingFhrPeak){pendingFhrPeak=candidate;}
+   else{
+    const separation=(candidate.sample-pendingFhrPeak.sample)/SR;
+    if(separation<=0.38){
+     const s1=candidate.amplitude>=pendingFhrPeak.amplitude?candidate:pendingFhrPeak;
+     const interval=lastBeat>=0?(s1.sample-lastBeat)/SR:null;
+     if(interval!==null&&interval>=0.35&&interval<=2.0){
+      ibi.push(interval);if(ibi.length>5)ibi.shift();
+      const sorted=[...ibi].sort((a,b)=>a-b),med=sorted[Math.floor(sorted.length/2)],bpm=60/med;
+      if(sorted.length>=2&&bpm>=30&&bpm<=170){
+       lastAccepted=interval;beatCount++;trend.push({t:s1.sample/SR,bpm});
+       if(trend.length>180)trend.shift();
+      }
+     }else if(interval!==null&&interval>2.0){ibi=[]}
+     lastBeat=s1.sample;pendingFhrPeak=null;
+    }else{
+     const s1=pendingFhrPeak,interval=lastBeat>=0?(s1.sample-lastBeat)/SR:null;
+     if(interval!==null&&interval>=0.35&&interval<=2.0){
+      ibi.push(interval);if(ibi.length>5)ibi.shift();
+      const sorted=[...ibi].sort((a,b)=>a-b),med=sorted[Math.floor(sorted.length/2)],bpm=60/med;
+      if(sorted.length>=2&&bpm>=30&&bpm<=170){
+       lastAccepted=interval;beatCount++;trend.push({t:s1.sample/SR,bpm});
+       if(trend.length>180)trend.shift();
+      }
+     }else if(interval!==null&&interval>2.0){ibi=[]}
+     lastBeat=s1.sample;pendingFhrPeak=candidate;
+    }
    }
-   lastBeat=seen;
   }
   if(qualityTicks>=SR/5){updateQuality(rawAdc);qualityTicks=0;updateStats()}
   if(seen%40===0)drawAll();
@@ -540,7 +589,7 @@ setInterval(()=>{if(record){const s=Math.floor((performance.now()-recordStart)/1
  function updateStats(){
   const last=trend.length?trend[trend.length-1]:null;
   el('fhrBpm').textContent=last?Math.round(last.bpm)+' BPM':'--';
-  el('fhrBpmState').textContent=last?'estimated estimate · not validated':'Collecting candidate beats';
+  el('fhrBpmState').textContent=last?'S1-to-S1 estimate · not validated':'Collecting paired S1 peaks';
   el('fhrIbi').textContent=lastAccepted?Math.round(lastAccepted*1000)+' ms':'--';
   el('fhrBeats').textContent=String(beatCount);
   el('fhrElapsed').textContent=Math.floor((performance.now()-startAt)/1000)+' seconds analysed';
@@ -571,7 +620,7 @@ setInterval(()=>{if(record){const s=Math.floor((performance.now()-recordStart)/1
  el('fhrReference').onchange=()=>{lmsWeight=0;refBase=refHpX=refHpY=refLp=0;const r=Number(el('fhrReference').value);el('fhrRefName').textContent=r<0?'OFF':channelName(r);};
  ['fhrFilter','fhrDenoise','fhrNotch'].forEach(id=>el(id).onchange=()=>{resetFilters();el('fhrAcqStatus').textContent='Processing setting changed. New analysis window started.'});
  el('fhrExport').onclick=()=>{
-  const rows=['elapsed_seconds,estimated_bpm,interbeat_interval_ms,beat_candidates'];
+  const rows=['elapsed_seconds,estimated_bpm,s1_to_s1_interval_ms,detected_s1_cycles'];
   trend.forEach((p,i)=>rows.push([p.t.toFixed(3),p.bpm.toFixed(2),i?Math.round((p.t-trend[i-1].t)*1000):'',beatCount].join(',')));
   const blob=new Blob([rows.join('\n')+'\n'],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ElectroHeart_FHR_Session_Analysis.csv';a.click();URL.revokeObjectURL(url);
  };
