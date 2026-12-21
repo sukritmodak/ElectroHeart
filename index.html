@@ -170,24 +170,26 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
 @media(max-width:650px){.hero-copy{grid-template-columns:1fr;gap:3px;min-height:0}.hero-heart-visual{width:min(100%,310px);min-height:250px;margin:0 auto -4px}.anatomical-heart{width:min(76%,250px)}.heart-ecg{height:44px;margin-top:-10px}.hero-tags{position:relative;z-index:2}}
 @media(prefers-reduced-motion:reduce){.heart-core,.heart-ecg-track{animation:none!important}}
 
-/* Medical heart-motion video: original educational source, not decorative artwork */
+/* Clinical anatomy graphic + three-channel acquisition visual */
 .hero-copy{grid-template-columns:minmax(0,1fr);min-height:0}
 .hero-copy:after{display:none}
-.hero-video-note{display:flex;align-items:center;gap:9px;margin-top:22px;color:#83bac7;font-size:9px;font-weight:900;letter-spacing:.15em}
-.hero-video-pulse{width:8px;height:8px;border-radius:50%;background:#69e5d8;box-shadow:0 0 12px #69e5d8}
+.hero-clinical-note{display:flex;align-items:center;gap:9px;margin-top:22px;color:#83bac7;font-size:9px;font-weight:900;letter-spacing:.15em}
+.hero-clinical-pulse{width:8px;height:8px;border-radius:50%;background:#69e5d8;box-shadow:0 0 12px #69e5d8}
 .acq-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,.75fr);gap:15px;align-items:stretch}
-.acq-visual{position:relative;min-width:0;overflow:hidden;border:1px solid #28596a;border-radius:17px;background:#050d15;padding:12px 12px 8px}
+.acq-visual{position:relative;min-width:0;overflow:hidden;border:1px solid #28596a;border-radius:17px;background:#050d15;padding:12px 12px 10px}
 .acq-visual-top{position:relative;z-index:1;display:flex;justify-content:space-between;gap:10px;align-items:center;color:#8cb8c5;font-size:9px;font-weight:900;letter-spacing:.15em;padding:2px 5px 8px}
 .acq-live{display:inline-flex;gap:7px;align-items:center;color:#6ce9c1}.acq-live i{width:7px;height:7px;background:#54e5a8;border-radius:50%;box-shadow:0 0 10px #54e5a8}
-.heart-video-frame{position:relative;overflow:hidden;border-radius:12px;background:#000;aspect-ratio:16/9}
-.heart-medical-video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
-.heart-video-overlay{position:absolute;inset:0;pointer-events:none}
-.heart-video-label{position:absolute;padding:6px 9px;border-radius:7px;background:rgba(5,22,32,.82);border:1px solid rgba(112,224,222,.62);color:#dfffff;font-size:9px;font-weight:900;letter-spacing:.08em;backdrop-filter:blur(5px)}
-.label-a{left:50%;top:53%;transform:translate(-50%,-50%);border-color:#7cf1dc;box-shadow:0 0 16px rgba(75,231,205,.2)}
-.label-b{left:5%;top:58%}.label-c{right:5%;top:58%}
+.clinical-image-frame{position:relative;overflow:hidden;border:1px solid rgba(90,190,204,.25);border-radius:12px;background:#06111b;aspect-ratio:1.16/1}
+.clinical-anatomy-image{display:block;width:100%;height:100%;object-fit:contain;background:#06111b}
+.clinical-markers{position:absolute;inset:0;pointer-events:none}
+.clinical-marker{position:absolute;display:inline-flex;align-items:center;gap:5px;padding:4px 7px 4px 4px;border:1px solid currentColor;border-radius:8px;background:rgba(3,17,27,.86);box-shadow:0 0 16px rgba(0,0,0,.25);backdrop-filter:blur(5px);font-size:9px;font-style:normal;font-weight:950;letter-spacing:.05em}
+.clinical-marker b{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:currentColor;color:#07131d;font-size:11px}
+.clinical-marker em{font-style:normal;color:#e9faff}
+.clinical-marker-a{left:57%;top:57%;color:#ff8aa8}
+.clinical-marker-b{left:25%;top:48%;color:#67c8ff}
+.clinical-marker-c{right:5%;top:48%;color:#65e4b0}
 .acq-visual-caption{text-align:center;color:#9ac0c9;font-size:8px;font-weight:900;letter-spacing:.13em;padding:9px 0 4px}
-.heart-video-credit{text-align:center;color:#7396a2;font-size:9px;padding:3px 0 6px}
-.heart-video-credit a{color:#8ce8df;text-decoration:underline;text-underline-offset:3px}
+.clinical-graphic-note{text-align:center;color:#7396a2;font-size:9px;line-height:1.5;padding:3px 8px 2px}
 .acq-readouts{display:flex;flex-direction:column;gap:10px;min-width:0}
 .acq-readout-heading{display:flex;justify-content:space-between;gap:8px;color:#8fb8c4;font-size:9px;font-weight:950;letter-spacing:.14em;padding:3px 3px 2px}
 .acq-reading{--acq-strength:.35;position:relative;overflow:hidden;border:1px solid #2c5161;border-radius:14px;padding:13px;background:linear-gradient(145deg,#102f3f,#0b202d);transition:border-color .2s,box-shadow .2s}
@@ -209,7 +211,7 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
 .acq-legend span{display:flex;align-items:center;gap:6px}.acq-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}.acq-legend-high{background:#8fffe7;box-shadow:0 0 8px #8fffe7}.acq-legend-low{background:#2e788a}
 .acq-note{color:#8eabb8;font-size:10px;line-height:1.65;margin:12px 2px 0}
 @media(max-width:900px){.acq-layout{grid-template-columns:1fr}.acq-readouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.acq-readout-heading,.acq-strongest,.acq-legend{grid-column:1/-1}.acq-reading{padding:11px}.acq-reading-top{gap:7px}.acq-highest{display:none}}
-@media(max-width:600px){.acq-visual{padding:8px 6px 6px}.acq-visual-top{font-size:8px}.acq-readouts{grid-template-columns:1fr}.acq-readout-heading,.acq-strongest,.acq-legend{grid-column:auto}.acq-reading-top{gap:10px}.acq-highest{display:inline}.acq-db{font-size:24px}.acq-note{font-size:9px}.heart-video-label{font-size:7px;padding:4px 6px}}
+@media(max-width:600px){.acq-visual{padding:8px 6px 6px}.acq-visual-top{font-size:8px}.acq-readouts{grid-template-columns:1fr}.acq-readout-heading,.acq-strongest,.acq-legend{grid-column:auto}.acq-reading-top{gap:10px}.acq-highest{display:inline}.acq-db{font-size:24px}.acq-note{font-size:9px}.clinical-marker{font-size:7px;padding:3px 5px 3px 3px}.clinical-marker b{width:17px;height:17px}.clinical-marker-a{left:56%;top:57%}.clinical-marker-b{left:23%;top:47%}.clinical-marker-c{right:4%;top:47%}}
 </style></head>
 <body>
 <header class="topbar">
@@ -226,9 +228,9 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
       <p>Three-channel cardiac acoustic monitoring with live waveforms, estimated S1/S2 event detection, channel comparison and downloadable recordings.</p>
       <div class="hero-tags"><span>● 3 MICROPHONE CHANNELS</span><span>● LIVE BLE ACQUISITION</span><span>● CSV DATA EXPORT</span></div>
     </div>
-    <div class="hero-video-note">
-      <span class="hero-video-pulse"></span>
-      <span>ANATOMICAL HEART MOTION · MEDICAL EDUCATION VIDEO</span>
+    <div class="hero-clinical-note">
+      <span class="hero-clinical-pulse"></span>
+      <span>CLINICIAN VIEW · THREE-CHANNEL ACOUSTIC MAPPING</span>
     </div>
   </header>
   <section class="panel connect-card"><div class="connect-intro"><div class="eyebrow">DEVICE SETUP</div><h2>Connect your ElectroHeart</h2><p>Pair your ESP32 over Bluetooth Low Energy and start viewing live acoustic signals.</p></div><div class="row">
@@ -241,26 +243,23 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
     <div>
       <div class="eyebrow">THREE-CHANNEL ACOUSTIC MAPPING</div>
       <h2 style="margin:0">Chest auscultation &amp; live acquisition</h2>
-      <p>Medical heart-motion reference video alongside live relative signal levels from the three microphone channels.</p>
+      <p>Clinical anatomy reference with schematic A/B/C microphone contact zones and live signal levels from all three channels.</p>
     </div>
     <span class="section-tag">LIVE dBFS MAP</span>
   </div>
   <div class="acq-layout">
-    <div class="acq-visual acq-video-visual">
-      <div class="acq-visual-top"><span>HUMAN HEART · ANATOMICAL MOTION</span><span class="acq-live"><i></i> MEDICAL VIDEO</span></div>
-      <div class="heart-video-frame">
-        <video class="heart-medical-video" controls autoplay muted loop playsinline preload="metadata" poster="">
-          <source src="https://medlineplus.gov/ency/videos/mov/200083_eng.mp4" type="video/mp4">
-          Your browser does not support HTML5 video. <a href="https://medlineplus.gov/ency/videos/mov/200083_eng.mp4" target="_blank" rel="noopener">Open the heart video</a>.
-        </video>
-        <div class="heart-video-overlay" aria-hidden="true">
-          <span class="heart-video-label label-a">A · CENTRE</span>
-          <span class="heart-video-label label-b">B · SIDE</span>
-          <span class="heart-video-label label-c">C · SIDE</span>
+        <div class="acq-visual acq-clinical-visual">
+      <div class="acq-visual-top"><span>CLINICAL ANATOMICAL VIEW</span><span class="acq-live"><i></i> VISUAL REFERENCE</span></div>
+      <div class="clinical-image-frame">
+        <img class="clinical-anatomy-image" src="assets/electroheart-clinical-visual.svg" alt="Anatomical chest and heart reference with a clinician placing a stethoscope on the chest" loading="lazy" decoding="async">
+        <div class="clinical-markers" aria-hidden="true">
+          <span class="clinical-marker clinical-marker-a"><b>A</b><em>Centre</em></span>
+          <span class="clinical-marker clinical-marker-b"><b>B</b><em>Left</em></span>
+          <span class="clinical-marker clinical-marker-c"><b>C</b><em>Right</em></span>
         </div>
       </div>
-      <div class="acq-visual-caption">REAL ANATOMICAL HEART MOTION · EDUCATIONAL REFERENCE VIDEO</div>
-      <div class="heart-video-credit">Video: MedlinePlus Medical Encyclopedia · <a href="https://medlineplus.gov/ency/anatomyvideos/000067.htm" target="_blank" rel="noopener">View source and description</a></div>
+      <div class="acq-visual-caption">CLINICIAN STETHOSCOPE PLACEMENT · HEART ANATOMY</div>
+      <div class="clinical-graphic-note">Schematic channel locations for the three-microphone prototype.</div>
     </div>
     <div class="acq-readouts">
       <div class="acq-readout-heading"><span>CHANNEL LEVELS</span><span>LIVE dBFS</span></div>
@@ -280,7 +279,7 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
       <div class="acq-legend"><span><i class="acq-legend-high"></i>Higher live level</span><span><i class="acq-legend-low"></i>Lower live level</span></div>
     </div>
   </div>
-  <p class="acq-note">The A/B/C markers are an illustrative acquisition layout. Live values are calculated from each microphone channel's RMS level and displayed in dBFS (digital full-scale units), not calibrated acoustic dB SPL. The brightest marker follows the strongest measured channel; no sample values are simulated.</p>
+  <p class="acq-note">The anatomical illustration and A/B/C contact markers are schematic references, not validated clinical auscultation locations. Live values are calculated from incoming microphone ADC samples as RMS dBFS (digital full-scale units), not calibrated acoustic dB SPL. The highest live channel is highlighted; no sample values are simulated.</p>
 </section>
 <section class="panel" id="liveMonitor"><div class="section-heading"><div><div class="eyebrow">REAL-TIME ACQUISITION</div><h2 style="margin:0">Noise-reduced PCG waveforms</h2><p>Live acoustic signals after baseline removal, 20–150 Hz band-pass filtering and 50 Hz hum suppression</p></div><span class="section-tag">FILTERED PCG · LIVE</span></div>
 <div class="grid3" style="margin-top:12px">
