@@ -170,21 +170,24 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
 @media(max-width:650px){.hero-copy{grid-template-columns:1fr;gap:3px;min-height:0}.hero-heart-visual{width:min(100%,310px);min-height:250px;margin:0 auto -4px}.anatomical-heart{width:min(76%,250px)}.heart-ecg{height:44px;margin-top:-10px}.hero-tags{position:relative;z-index:2}}
 @media(prefers-reduced-motion:reduce){.heart-core,.heart-ecg-track{animation:none!important}}
 
-/* ASTRA-inspired live chest-acquisition visual — original inline medical SVG */
-.acquisition-panel{background:radial-gradient(ellipse at 16% 0%,rgba(46,137,168,.15),transparent 39%),linear-gradient(145deg,#102c3b,#091b29);border-color:#2a596a}
+/* Medical heart-motion video: original educational source, not decorative artwork */
+.hero-copy{grid-template-columns:minmax(0,1fr);min-height:0}
+.hero-copy:after{display:none}
+.hero-video-note{display:flex;align-items:center;gap:9px;margin-top:22px;color:#83bac7;font-size:9px;font-weight:900;letter-spacing:.15em}
+.hero-video-pulse{width:8px;height:8px;border-radius:50%;background:#69e5d8;box-shadow:0 0 12px #69e5d8}
 .acq-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,.75fr);gap:15px;align-items:stretch}
-.acq-visual{position:relative;min-width:0;overflow:hidden;border:1px solid #28596a;border-radius:17px;background:radial-gradient(ellipse at 50% 43%,#143b4c,#081a28 72%);padding:12px 12px 8px}
-.acq-visual:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(#68d5df22 1px,transparent 1px),linear-gradient(90deg,#68d5df22 1px,transparent 1px);background-size:28px 28px}
+.acq-visual{position:relative;min-width:0;overflow:hidden;border:1px solid #28596a;border-radius:17px;background:#050d15;padding:12px 12px 8px}
 .acq-visual-top{position:relative;z-index:1;display:flex;justify-content:space-between;gap:10px;align-items:center;color:#8cb8c5;font-size:9px;font-weight:900;letter-spacing:.15em;padding:2px 5px 8px}
 .acq-live{display:inline-flex;gap:7px;align-items:center;color:#6ce9c1}.acq-live i{width:7px;height:7px;background:#54e5a8;border-radius:50%;box-shadow:0 0 10px #54e5a8}
-.acq-anatomy{position:relative;z-index:1;display:block;width:100%;height:auto;max-height:455px}
-.acq-contact{--acq-strength:.35;opacity:var(--acq-strength);transition:opacity .2s,filter .2s;filter:drop-shadow(0 0 9px #50e2df)}
-.acq-contact-halo{fill:#4adfd8;fill-opacity:.16;stroke:#59e8df;stroke-width:3;stroke-opacity:.9}
-.acq-contact-core{fill:#0a2635;stroke:#83eee6;stroke-width:3;stroke-opacity:.95}
-.acq-contact text{font:900 18px system-ui,sans-serif;fill:#dfffff;pointer-events:none}
-.acq-contact-center .acq-contact-core{fill:#0c3847;fill-opacity:.12}
-.acq-reading:before{background:#58dcd5;opacity:var(--acq-strength)}
-.acq-visual-caption{text-align:center;color:#7faebc;font-size:8px;font-weight:900;letter-spacing:.15em;padding:1px 0 5px}
+.heart-video-frame{position:relative;overflow:hidden;border-radius:12px;background:#000;aspect-ratio:16/9}
+.heart-medical-video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.heart-video-overlay{position:absolute;inset:0;pointer-events:none}
+.heart-video-label{position:absolute;padding:6px 9px;border-radius:7px;background:rgba(5,22,32,.82);border:1px solid rgba(112,224,222,.62);color:#dfffff;font-size:9px;font-weight:900;letter-spacing:.08em;backdrop-filter:blur(5px)}
+.label-a{left:50%;top:53%;transform:translate(-50%,-50%);border-color:#7cf1dc;box-shadow:0 0 16px rgba(75,231,205,.2)}
+.label-b{left:5%;top:58%}.label-c{right:5%;top:58%}
+.acq-visual-caption{text-align:center;color:#9ac0c9;font-size:8px;font-weight:900;letter-spacing:.13em;padding:9px 0 4px}
+.heart-video-credit{text-align:center;color:#7396a2;font-size:9px;padding:3px 0 6px}
+.heart-video-credit a{color:#8ce8df;text-decoration:underline;text-underline-offset:3px}
 .acq-readouts{display:flex;flex-direction:column;gap:10px;min-width:0}
 .acq-readout-heading{display:flex;justify-content:space-between;gap:8px;color:#8fb8c4;font-size:9px;font-weight:950;letter-spacing:.14em;padding:3px 3px 2px}
 .acq-reading{--acq-strength:.35;position:relative;overflow:hidden;border:1px solid #2c5161;border-radius:14px;padding:13px;background:linear-gradient(145deg,#102f3f,#0b202d);transition:border-color .2s,box-shadow .2s}
@@ -205,9 +208,8 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
 .acq-legend{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#82aab5;font-size:8px}
 .acq-legend span{display:flex;align-items:center;gap:6px}.acq-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}.acq-legend-high{background:#8fffe7;box-shadow:0 0 8px #8fffe7}.acq-legend-low{background:#2e788a}
 .acq-note{color:#8eabb8;font-size:10px;line-height:1.65;margin:12px 2px 0}
-@media(max-width:900px){.acq-layout{grid-template-columns:1fr}.acq-anatomy{max-height:none;width:min(100%,650px);margin:auto}.acq-readouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.acq-readout-heading,.acq-strongest,.acq-legend{grid-column:1/-1}.acq-reading{padding:11px}.acq-reading-top{gap:7px}.acq-reading-top>div{min-width:0}.acq-highest{display:none}}
-@media(max-width:600px){.acq-visual{padding:8px 6px 6px}.acq-visual-top{font-size:8px}.acq-readouts{grid-template-columns:1fr}.acq-readout-heading,.acq-strongest,.acq-legend{grid-column:auto}.acq-reading-top{gap:10px}.acq-highest{display:inline}.acq-db{font-size:24px}.acq-note{font-size:9px}}
-
+@media(max-width:900px){.acq-layout{grid-template-columns:1fr}.acq-readouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.acq-readout-heading,.acq-strongest,.acq-legend{grid-column:1/-1}.acq-reading{padding:11px}.acq-reading-top{gap:7px}.acq-highest{display:none}}
+@media(max-width:600px){.acq-visual{padding:8px 6px 6px}.acq-visual-top{font-size:8px}.acq-readouts{grid-template-columns:1fr}.acq-readout-heading,.acq-strongest,.acq-legend{grid-column:auto}.acq-reading-top{gap:10px}.acq-highest{display:inline}.acq-db{font-size:24px}.acq-note{font-size:9px}.heart-video-label{font-size:7px;padding:4px 6px}}
 </style></head>
 <body>
 <header class="topbar">
@@ -224,77 +226,9 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
       <p>Three-channel cardiac acoustic monitoring with live waveforms, estimated S1/S2 event detection, channel comparison and downloadable recordings.</p>
       <div class="hero-tags"><span>● 3 MICROPHONE CHANNELS</span><span>● LIVE BLE ACQUISITION</span><span>● CSV DATA EXPORT</span></div>
     </div>
-    <div class="hero-heart-visual" role="img" aria-label="Original animated anatomical-style heart illustration with a decorative ECG line">
-      <div class="heart-orbit heart-orbit-one"></div>
-      <div class="heart-orbit heart-orbit-two"></div>
-      <svg class="anatomical-heart" viewBox="0 0 430 420" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <defs>
-          <linearGradient id="eh-heart-shell" x1="70" y1="70" x2="345" y2="350" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#ff9bb7"/>
-            <stop offset=".48" stop-color="#e85f88"/>
-            <stop offset="1" stop-color="#883d78"/>
-          </linearGradient>
-          <linearGradient id="eh-heart-light" x1="115" y1="115" x2="305" y2="330" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#ffd2dc"/>
-            <stop offset=".52" stop-color="#ff8ca9"/>
-            <stop offset="1" stop-color="#c84f83"/>
-          </linearGradient>
-          <linearGradient id="eh-heart-blue" x1="160" y1="35" x2="300" y2="210" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#a4f4ec"/>
-            <stop offset="1" stop-color="#3aaebd"/>
-          </linearGradient>
-          <linearGradient id="eh-heart-vessel" x1="135" y1="25" x2="260" y2="150" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#ffd2a5"/>
-            <stop offset="1" stop-color="#e97883"/>
-          </linearGradient>
-          <filter id="eh-heart-glow" x="-40%" y="-35%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="9" result="blur"/>
-            <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0.12  0 1 0 0 0.48  0 0 1 0 0.56  0 0 0 .48 0"/>
-            <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-        </defs>
-        <g class="heart-core" filter="url(#eh-heart-glow)" stroke-linecap="round" stroke-linejoin="round">
-          <!-- Major vessels -->
-          <path d="M190 132 C179 102 172 78 181 48 C188 22 216 17 233 33 C251 50 243 75 229 94 L222 137"
-                fill="none" stroke="url(#eh-heart-vessel)" stroke-width="25"/>
-          <path d="M222 120 C235 91 261 78 286 83 C309 88 322 109 311 128 C303 142 281 142 260 132"
-                fill="none" stroke="url(#eh-heart-blue)" stroke-width="21"/>
-          <path d="M155 137 C138 109 126 78 139 52 C148 34 166 32 179 42"
-                fill="none" stroke="#54c4cc" stroke-width="17"/>
-          <path d="M153 108 C129 89 111 91 99 107 C91 118 94 136 109 143"
-                fill="none" stroke="#4aaebc" stroke-width="12"/>
-          <!-- Main myocardium silhouette -->
-          <path d="M212 356 C184 332 93 265 69 196 C45 128 78 78 133 77 C169 77 195 99 211 126 C229 94 260 73 297 77 C353 83 380 133 359 194 C336 260 247 333 212 356Z"
-                fill="url(#eh-heart-shell)" stroke="#ffb4c8" stroke-width="4"/>
-          <!-- Left and right ventricular forms -->
-          <path d="M205 156 C166 124 113 135 104 177 C94 221 142 283 202 331 C208 335 214 335 220 330 C257 294 299 247 309 203 C320 155 281 127 244 143 C227 150 217 165 212 181 C211 171 209 162 205 156Z"
-                fill="url(#eh-heart-light)" opacity=".86"/>
-          <path d="M211 177 C190 211 184 257 202 324" fill="none" stroke="#8e3e75" stroke-width="7" opacity=".72"/>
-          <path d="M214 178 C235 211 248 255 224 325" fill="none" stroke="#a74379" stroke-width="6" opacity=".6"/>
-          <!-- Atria and septal contours -->
-          <path d="M108 163 C128 134 163 139 190 160 C202 169 207 182 210 196"
-                fill="none" stroke="#ffe0e8" stroke-width="8" opacity=".86"/>
-          <path d="M221 195 C235 161 262 139 290 150 C315 160 321 188 309 210"
-                fill="none" stroke="#ffe0e8" stroke-width="8" opacity=".82"/>
-          <path d="M211 194 C209 223 208 265 212 310" fill="none" stroke="#71366c" stroke-width="4" opacity=".7"/>
-          <!-- Coronary arteries -->
-          <path d="M211 174 C183 185 161 204 146 232 C137 250 139 267 151 279"
-                fill="none" stroke="#fff0e9" stroke-width="6" opacity=".78"/>
-          <path d="M215 183 C244 194 270 216 283 244" fill="none" stroke="#fff0e9" stroke-width="6" opacity=".76"/>
-          <path d="M166 207 C151 199 136 197 124 203" fill="none" stroke="#ffd5df" stroke-width="4" opacity=".85"/>
-          <path d="M256 209 C273 199 291 198 303 205" fill="none" stroke="#ffd5df" stroke-width="4" opacity=".85"/>
-          <!-- Vessel highlights -->
-          <path d="M194 45 C193 72 200 91 211 110" fill="none" stroke="#fff2dd" stroke-width="5" opacity=".75"/>
-          <path d="M286 95 C272 94 258 104 250 117" fill="none" stroke="#d7fffa" stroke-width="4" opacity=".8"/>
-          <path d="M143 57 C139 76 146 96 157 112" fill="none" stroke="#d7fffa" stroke-width="4" opacity=".72"/>
-        </g>
-      </svg>
-      <div class="heart-ecg" aria-hidden="true">
-        <svg viewBox="0 0 420 82" preserveAspectRatio="none">
-          <path class="heart-ecg-track" d="M0 42 H76 L92 42 L105 31 L117 57 L137 9 L156 68 L174 42 H231 L245 42 L258 34 L270 50 L284 17 L298 62 L313 42 H420"/>
-        </svg>
-      </div>
-      <div class="heart-caption"><span class="heart-caption-dot"></span><span>ORIGINAL HEART VISUAL</span><small>DECORATIVE · NOT A LIVE SIGNAL</small></div>
+    <div class="hero-video-note">
+      <span class="hero-video-pulse"></span>
+      <span>ANATOMICAL HEART MOTION · MEDICAL EDUCATION VIDEO</span>
     </div>
   </header>
   <section class="panel connect-card"><div class="connect-intro"><div class="eyebrow">DEVICE SETUP</div><h2>Connect your ElectroHeart</h2><p>Pair your ESP32 over Bluetooth Low Energy and start viewing live acoustic signals.</p></div><div class="row">
@@ -307,112 +241,26 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
     <div>
       <div class="eyebrow">THREE-CHANNEL ACOUSTIC MAPPING</div>
       <h2 style="margin:0">Chest auscultation &amp; live acquisition</h2>
-      <p>Illustrated stethoscope placement with live relative signal levels from the three microphone channels.</p>
+      <p>Medical heart-motion reference video alongside live relative signal levels from the three microphone channels.</p>
     </div>
     <span class="section-tag">LIVE dBFS MAP</span>
   </div>
   <div class="acq-layout">
-    <div class="acq-visual">
-      <div class="acq-visual-top"><span>ANTERIOR CHEST VIEW</span><span class="acq-live"><i></i> LIVE ACQUISITION</span></div>
-      <svg class="acq-anatomy" viewBox="0 0 720 500" role="img" aria-label="Original medical illustration of the upper chest, anatomical heart, three acoustic sensor positions and a doctor placing a stethoscope at the central point">
-        <defs>
-          <linearGradient id="acq-body" x1="0" y1="0" x2="0.9" y2="1">
-            <stop offset="0" stop-color="#1d5266" stop-opacity=".7"/>
-            <stop offset=".55" stop-color="#0d3042" stop-opacity=".88"/>
-            <stop offset="1" stop-color="#091c2b" stop-opacity=".95"/>
-          </linearGradient>
-          <linearGradient id="acq-heart" x1="300" y1="160" x2="465" y2="380">
-            <stop offset="0" stop-color="#ff9da9"/>
-            <stop offset=".48" stop-color="#e95068"/>
-            <stop offset="1" stop-color="#8c3159"/>
-          </linearGradient>
-          <linearGradient id="acq-vessel-red" x1="0" y1="0" x2="1" y2="1">
-            <stop stop-color="#ff9d9d"/><stop offset="1" stop-color="#b63d5b"/>
-          </linearGradient>
-          <linearGradient id="acq-vessel-blue" x1="0" y1="0" x2="1" y2="1">
-            <stop stop-color="#87e3ed"/><stop offset="1" stop-color="#287ca4"/>
-          </linearGradient>
-          <radialGradient id="acq-metal">
-            <stop offset="0" stop-color="#f3ffff"/>
-            <stop offset=".45" stop-color="#9ebbc4"/>
-            <stop offset=".76" stop-color="#395968"/>
-            <stop offset="1" stop-color="#132d3b"/>
-          </radialGradient>
-          <filter id="acq-glow" x="-100%" y="-100%" width="300%" height="300%">
-            <feGaussianBlur stdDeviation="9" result="b"/>
-            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-        </defs>
-
-        <!-- Transparent upper torso and clavicle silhouette -->
-        <path d="M266 18 L266 78 C264 109 235 129 195 139 C151 150 106 171 82 210 L40 342 C31 372 52 395 84 387 L137 365 L145 461 C147 482 164 492 190 492 L530 492 C556 492 573 482 575 461 L583 365 L636 387 C668 395 689 372 680 342 L638 210 C614 171 569 150 525 139 C485 129 456 109 454 78 L454 18 Z"
-              fill="url(#acq-body)" stroke="#4b879b" stroke-width="3" opacity=".95"/>
-        <path d="M267 79 C295 116 327 129 360 129 C393 129 425 116 453 79" fill="none" stroke="#78b9c6" stroke-width="5" opacity=".55"/>
-        <path d="M180 177 C235 151 294 157 352 191 M540 177 C485 151 426 157 368 191" fill="none" stroke="#74b5c4" stroke-width="5" opacity=".42"/>
-        <!-- Rib cage -->
-        <g fill="none" stroke="#65a1b1" stroke-width="4" opacity=".25">
-          <path d="M357 184 C292 160 225 177 177 226 C150 253 153 282 188 296 C232 314 291 307 351 284"/>
-          <path d="M363 184 C428 160 495 177 543 226 C570 253 567 282 532 296 C488 314 429 307 369 284"/>
-          <path d="M357 219 C295 201 239 217 205 251 C184 272 195 294 224 305 C264 321 310 313 354 296"/>
-          <path d="M363 219 C425 201 481 217 515 251 C536 272 525 294 496 305 C456 321 410 313 366 296"/>
-          <path d="M357 258 C312 249 271 260 248 283 C229 302 244 321 270 328 C300 336 328 327 355 316"/>
-          <path d="M363 258 C408 249 449 260 472 283 C491 302 476 321 450 328 C420 336 392 327 365 316"/>
-        </g>
-        <path d="M360 151 L360 435" fill="none" stroke="#83c0cb" stroke-width="5" opacity=".18"/>
-        <!-- Heart and great vessels -->
-        <g filter="url(#acq-glow)" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M370 204 C363 166 375 127 403 105 C429 84 455 103 455 128 C455 148 438 166 426 183"
-                fill="none" stroke="url(#acq-vessel-red)" stroke-width="27"/>
-          <path d="M392 184 C401 146 433 128 464 139 C487 147 491 167 475 183"
-                fill="none" stroke="url(#acq-vessel-blue)" stroke-width="24"/>
-          <path d="M345 206 C319 172 324 143 346 125 C364 111 382 119 390 136"
-                fill="none" stroke="url(#acq-vessel-blue)" stroke-width="18"/>
-          <path d="M360 235 C324 193 275 203 267 249 C257 300 312 357 376 397 C383 402 391 398 398 391 C450 343 494 282 474 234 C459 198 417 195 390 224 C378 237 372 251 370 264 C367 251 364 242 360 235Z"
-                fill="url(#acq-heart)" stroke="#ffb1bd" stroke-width="4"/>
-          <path d="M368 253 C344 281 342 333 376 390 M382 254 C408 285 424 332 397 389"
-                fill="none" stroke="#7f284e" stroke-width="7" opacity=".7"/>
-          <path d="M280 246 C305 218 340 222 360 251 M392 251 C415 220 451 217 470 245"
-                fill="none" stroke="#ffd7dd" stroke-width="7" opacity=".7"/>
-          <path d="M370 262 C342 273 321 294 311 320 M379 263 C411 275 435 299 447 325"
-                fill="none" stroke="#ffd8d7" stroke-width="5" opacity=".82"/>
-        </g>
-
-        <!-- Stethoscope tubing and doctor's gloved hand -->
-        <path d="M690 70 C647 92 631 136 611 174 C587 217 534 242 454 267 C429 275 407 286 387 300"
-              fill="none" stroke="#06131e" stroke-width="18" stroke-linecap="round"/>
-        <path d="M690 70 C647 92 631 136 611 174 C587 217 534 242 454 267 C429 275 407 286 387 300"
-              fill="none" stroke="#75b7c8" stroke-width="3" stroke-linecap="round" opacity=".6"/>
-        <path d="M720 217 C677 203 639 204 604 222 C571 239 539 262 510 281 C488 295 474 311 482 327 C491 345 511 339 528 327 L557 307 C546 329 550 349 567 354 C583 359 595 341 605 326 L627 299 C618 321 627 340 643 339 C660 338 671 313 684 292 L720 278 Z"
-              fill="#c5e2e9" stroke="#efffff" stroke-width="3" opacity=".92"/>
-        <path d="M510 281 C526 276 543 281 557 293 M528 327 C541 314 552 305 566 298 M567 354 C580 334 594 316 608 306"
-              fill="none" stroke="#5e91a2" stroke-width="5" stroke-linecap="round" opacity=".8"/>
-        <!-- A is the central stethoscope contact point -->
-        <circle cx="360" cy="300" r="65" fill="#57e1df" opacity=".09" filter="url(#acq-glow)"/>
-        <circle cx="360" cy="300" r="48" fill="none" stroke="#68e8e2" stroke-width="3" opacity=".72"/>
-        <circle cx="360" cy="300" r="36" fill="url(#acq-metal)" stroke="#c4eef0" stroke-width="4"/>
-        <circle cx="360" cy="300" r="25" fill="#193b4b" stroke="#7baab8" stroke-width="3"/>
-        <circle cx="360" cy="300" r="8" fill="#d8ffff" opacity=".9"/>
-        <path d="M388 321 L414 341" stroke="#b8d6dd" stroke-width="13" stroke-linecap="round"/>
-        <path d="M388 321 L414 341" stroke="#28495a" stroke-width="5" stroke-linecap="round"/>
-        <!-- Side channel contact markers -->
-        <g id="acqPointB" class="acq-contact" transform="translate(226 282)">
-          <circle class="acq-contact-halo" r="30"/><circle class="acq-contact-core" r="18"/>
-          <text y="6" text-anchor="middle">B</text>
-        </g>
-        <g id="acqPointC" class="acq-contact" transform="translate(500 282)">
-          <circle class="acq-contact-halo" r="30"/><circle class="acq-contact-core" r="18"/>
-          <text y="6" text-anchor="middle">C</text>
-        </g>
-        <g id="acqPointA" class="acq-contact acq-contact-center" transform="translate(360 300)">
-          <circle class="acq-contact-halo" r="70"/><circle class="acq-contact-core" r="46"/>
-        </g>
-        <g fill="#d8faff" font-family="system-ui,sans-serif" font-weight="800" font-size="13" letter-spacing="2">
-          <text x="226" y="330" text-anchor="middle">SIDE B</text>
-          <text x="360" y="418" text-anchor="middle">CENTRE A</text>
-          <text x="500" y="330" text-anchor="middle">SIDE C</text>
-        </g>
-      </svg>
-      <div class="acq-visual-caption">STETHOSCOPE CONTACT · THREE-POINT ACOUSTIC FIELD</div>
+    <div class="acq-visual acq-video-visual">
+      <div class="acq-visual-top"><span>HUMAN HEART · ANATOMICAL MOTION</span><span class="acq-live"><i></i> MEDICAL VIDEO</span></div>
+      <div class="heart-video-frame">
+        <video class="heart-medical-video" controls autoplay muted loop playsinline preload="metadata" poster="">
+          <source src="https://medlineplus.gov/ency/videos/mov/200083_eng.mp4" type="video/mp4">
+          Your browser does not support HTML5 video. <a href="https://medlineplus.gov/ency/videos/mov/200083_eng.mp4" target="_blank" rel="noopener">Open the heart video</a>.
+        </video>
+        <div class="heart-video-overlay" aria-hidden="true">
+          <span class="heart-video-label label-a">A · CENTRE</span>
+          <span class="heart-video-label label-b">B · SIDE</span>
+          <span class="heart-video-label label-c">C · SIDE</span>
+        </div>
+      </div>
+      <div class="acq-visual-caption">REAL ANATOMICAL HEART MOTION · EDUCATIONAL REFERENCE VIDEO</div>
+      <div class="heart-video-credit">Video: MedlinePlus Medical Encyclopedia · <a href="https://medlineplus.gov/ency/anatomyvideos/000067.htm" target="_blank" rel="noopener">View source and description</a></div>
     </div>
     <div class="acq-readouts">
       <div class="acq-readout-heading"><span>CHANNEL LEVELS</span><span>LIVE dBFS</span></div>
