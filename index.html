@@ -178,11 +178,12 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
 .acq-visual-top{position:relative;z-index:1;display:flex;justify-content:space-between;gap:10px;align-items:center;color:#8cb8c5;font-size:9px;font-weight:900;letter-spacing:.15em;padding:2px 5px 8px}
 .acq-live{display:inline-flex;gap:7px;align-items:center;color:#6ce9c1}.acq-live i{width:7px;height:7px;background:#54e5a8;border-radius:50%;box-shadow:0 0 10px #54e5a8}
 .acq-anatomy{position:relative;z-index:1;display:block;width:100%;height:auto;max-height:455px}
-.acq-contact{--acq-strength:.35;transition:opacity .2s,filter .2s}
-.acq-contact-halo{fill:#4adfd8;fill-opacity:calc(.08 + var(--acq-strength)*.2);stroke:#59e8df;stroke-width:3;stroke-opacity:calc(.25 + var(--acq-strength)*.7);filter:drop-shadow(0 0 calc(3px + var(--acq-strength)*12px) #50e2df)}
-.acq-contact-core{fill:#0a2635;stroke:#83eee6;stroke-width:3;stroke-opacity:calc(.45 + var(--acq-strength)*.55)}
+.acq-contact{--acq-strength:.35;opacity:var(--acq-strength);transition:opacity .2s,filter .2s;filter:drop-shadow(0 0 9px #50e2df)}
+.acq-contact-halo{fill:#4adfd8;fill-opacity:.16;stroke:#59e8df;stroke-width:3;stroke-opacity:.9}
+.acq-contact-core{fill:#0a2635;stroke:#83eee6;stroke-width:3;stroke-opacity:.95}
 .acq-contact text{font:900 18px system-ui,sans-serif;fill:#dfffff;pointer-events:none}
-.acq-contact-center .acq-contact-core{fill:#0c3847}
+.acq-contact-center .acq-contact-core{fill:#0c3847;fill-opacity:.12}
+.acq-reading:before{background:#58dcd5;opacity:var(--acq-strength)}
 .acq-visual-caption{text-align:center;color:#7faebc;font-size:8px;font-weight:900;letter-spacing:.15em;padding:1px 0 5px}
 .acq-readouts{display:flex;flex-direction:column;gap:10px;min-width:0}
 .acq-readout-heading{display:flex;justify-content:space-between;gap:8px;color:#8fb8c4;font-size:9px;font-weight:950;letter-spacing:.14em;padding:3px 3px 2px}
@@ -403,8 +404,8 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
           <text y="6" text-anchor="middle">C</text>
         </g>
         <g id="acqPointA" class="acq-contact acq-contact-center" transform="translate(360 300)">
-          <circle class="acq-contact-halo" r="76"/><circle class="acq-contact-core" r="59"/>
-          <text y="6" text-anchor="middle">A</text>
+          <circle class="acq-contact-halo" r="70"/><circle class="acq-contact-core" r="46"/>
+          <text y="88" text-anchor="middle">A</text>
         </g>
         <g fill="#d8faff" font-family="system-ui,sans-serif" font-weight="800" font-size="13" letter-spacing="2">
           <text x="226" y="330" text-anchor="middle">SIDE</text>
@@ -658,17 +659,18 @@ function updateAcquisitionMap(){
   {key:'C',dbId:'db3',readingId:'acqReadingC',pointId:'acqPointC',valueId:'acqDbC',meterId:'acqMeterC',badgeId:'acqHighestC'}
  ];
  if(frameCount<=0){
-  for(const c of configs){$(c.valueId).textContent='— dBFS';$(c.meterId).style.width='0%';$(c.readingId).classList.remove('is-strongest');$(c.pointId).style.setProperty('--acq-strength','.28');$(c.badgeId).textContent='';}
-  $('acqStrongest').innerHTML='<span class="acq-strongest-dot"></span>Waiting for live microphone samples';
+  for(const c of configs){const initial=c.key==='A'?'.78':'.28';$(c.valueId).textContent='— dBFS';$(c.meterId).style.width='0%';$(c.readingId).classList.remove('is-strongest');$(c.pointId).style.setProperty('--acq-strength',initial);$(c.badgeId).textContent='';}
+  $('acqStrongest').innerHTML='<span class="acq-strongest-dot"></span>Centre A is the primary contact point · connect to view live channel levels';
   return;
  }
  const values=configs.map(c=>{const n=parseFloat($(c.dbId).textContent);return Number.isFinite(n)?n:-120;});
- const min=Math.min(...values),max=Math.max(...values),span=Math.max(.01,max-min);
- const strongest=values.indexOf(max);
+ const min=Math.min(...values),max=Math.max(...values),span=max-min;
+ const similar=span<.25;
+ const strongest=similar?-1:values.indexOf(max);
  configs.forEach((c,i)=>{
-  const relative=(values[i]-min)/span;
+  const relative=similar?.5:(values[i]-min)/span;
   const strength=.28+relative*.72;
-  const meter=12+relative*88;
+  const meter=similar?50:12+relative*88;
   $(c.valueId).textContent=values[i].toFixed(1)+' dBFS';
   $(c.meterId).style.width=meter.toFixed(0)+'%';
   $(c.readingId).style.setProperty('--acq-strength',strength.toFixed(2));
@@ -676,7 +678,9 @@ function updateAcquisitionMap(){
   $(c.readingId).classList.toggle('is-strongest',i===strongest);
   $(c.badgeId).textContent=i===strongest?'HIGHEST':'';
  });
- $('acqStrongest').innerHTML='<span class="acq-strongest-dot"></span>Highest live level: <strong>'+configs[strongest].key+' · '+values[strongest].toFixed(1)+' dBFS</strong>';
+ $('acqStrongest').innerHTML=similar
+  ?'<span class="acq-strongest-dot"></span>Similar live levels across A, B and C'
+  :'<span class="acq-strongest-dot"></span>Highest live level: <strong>'+configs[strongest].key+' · '+values[strongest].toFixed(1)+' dBFS</strong>';
 }
 function draw(){if(!paused){const step=Number($('speed').value),visible=Math.max(1,Math.min(N,Math.floor(N*step),frameCount)),count=frameCount;for(let i=0;i<3;i++){drawRawWave(i,visible,count);let mean=0;for(let k=0;k<N;k++)mean+=ring[i][k];mean/=N;let sum=0;for(let k=0;k<N;k++)sum+=(ring[i][k]-mean)**2;const rms=Math.sqrt(sum/N),db=rms?20*Math.log10(rms/2047):-120;$('db'+(i+1)).textContent=db.toFixed(1)+' dBFS'}drawComparison(visible,count);drawEnvelope(visible,count)}updateAcquisitionMap();const now=performance.now();if(now-lastRateAt>=1000){$('dataRate').textContent=Math.round(rateFrames*1000/(now-lastRateAt))+' fps';rateFrames=0;lastRateAt=now}if(now-selectedLevelAt>=250){updateSelectedLevel();selectedLevelAt=now}requestAnimationFrame(draw)}
 requestAnimationFrame(draw);
