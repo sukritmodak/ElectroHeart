@@ -569,12 +569,13 @@ function updateAcquisitionMap(){
  });
  const sorted=[...values].sort((a,b)=>b-a);
  const max=sorted[0],min=sorted[2],span=max-min;
- const strongest=values.indexOf(max);
+ const allSimilar=span<0.25;
+ const strongest=allSimilar?-1:values.indexOf(max);
  const lead=sorted[0]-sorted[1];
  const clearLead=lead>=1.0;
  configs.forEach((c,i)=>{
-  const relative=span<0.05?.5:(values[i]-min)/span;
-  const strength=.16+relative*.84;
+  const relative=span<0.05?0.5:(values[i]-min)/span;
+  const strength=0.16+relative*0.84;
   const meter=span<0.05?50:Math.max(8,relative*100);
   $(c.valueId).textContent=values[i].toFixed(1)+' dBFS';
   $(c.meterId).style.width=meter.toFixed(0)+'%';
@@ -584,9 +585,16 @@ function updateAcquisitionMap(){
   $(c.pointId).classList.toggle('is-strongest',i===strongest);
   $(c.badgeId).textContent=i===strongest?'HIGHEST':'';
  });
- const winner=configs[strongest];
+ const topIndex=values.indexOf(max);
+ const winner=configs[topIndex];
  const value=max.toFixed(1);
- if(clearLead){
+ if(max<=-95){
+  $('acqStrongest').innerHTML='<span class="acq-strongest-dot"></span><strong>NO RELIABLE PICKUP YET</strong><br>Signal level is extremely low. Check contact, wiring and microphone gain before choosing a position.';
+  setMapText('SIGNAL TOO LOW','Check sensor contact and gain; no position is recommended.');
+ }else if(allSimilar){
+  $('acqStrongest').innerHTML='<span class="acq-strongest-dot"></span><strong>NO DISTINCT WINNER · A / B / C</strong><br>All three levels are nearly equal. Recheck contact and compare again.';
+  setMapText('NO DISTINCT WINNER','A / B / C levels are nearly equal; repeat the placement check.');
+ }else if(clearLead){
   $('acqStrongest').innerHTML='<span class="acq-strongest-dot"></span><strong>BEST CURRENT PICKUP: '+winner.key+' · '+winner.place+' · '+value+' dBFS</strong><br>Use this mapped point as the current strongest acoustic contact candidate.';
   setMapText('BEST PICKUP → '+winner.key+' · '+winner.place,value+' dBFS · brightest marker = strongest live channel');
  }else{
