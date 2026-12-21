@@ -169,6 +169,44 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
 @media(max-width:900px){.hero-copy{grid-template-columns:minmax(0,1fr) minmax(210px,.55fr);min-height:300px}}
 @media(max-width:650px){.hero-copy{grid-template-columns:1fr;gap:3px;min-height:0}.hero-heart-visual{width:min(100%,310px);min-height:250px;margin:0 auto -4px}.anatomical-heart{width:min(76%,250px)}.heart-ecg{height:44px;margin-top:-10px}.hero-tags{position:relative;z-index:2}}
 @media(prefers-reduced-motion:reduce){.heart-core,.heart-ecg-track{animation:none!important}}
+
+/* ASTRA-inspired live chest-acquisition visual — original inline medical SVG */
+.acquisition-panel{background:radial-gradient(ellipse at 16% 0%,rgba(46,137,168,.15),transparent 39%),linear-gradient(145deg,#102c3b,#091b29);border-color:#2a596a}
+.acq-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,.75fr);gap:15px;align-items:stretch}
+.acq-visual{position:relative;min-width:0;overflow:hidden;border:1px solid #28596a;border-radius:17px;background:radial-gradient(ellipse at 50% 43%,#143b4c,#081a28 72%);padding:12px 12px 8px}
+.acq-visual:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(#68d5df22 1px,transparent 1px),linear-gradient(90deg,#68d5df22 1px,transparent 1px);background-size:28px 28px}
+.acq-visual-top{position:relative;z-index:1;display:flex;justify-content:space-between;gap:10px;align-items:center;color:#8cb8c5;font-size:9px;font-weight:900;letter-spacing:.15em;padding:2px 5px 8px}
+.acq-live{display:inline-flex;gap:7px;align-items:center;color:#6ce9c1}.acq-live i{width:7px;height:7px;background:#54e5a8;border-radius:50%;box-shadow:0 0 10px #54e5a8}
+.acq-anatomy{position:relative;z-index:1;display:block;width:100%;height:auto;max-height:455px}
+.acq-contact{--acq-strength:.35;transition:opacity .2s,filter .2s}
+.acq-contact-halo{fill:#4adfd8;fill-opacity:calc(.08 + var(--acq-strength)*.2);stroke:#59e8df;stroke-width:3;stroke-opacity:calc(.25 + var(--acq-strength)*.7);filter:drop-shadow(0 0 calc(3px + var(--acq-strength)*12px) #50e2df)}
+.acq-contact-core{fill:#0a2635;stroke:#83eee6;stroke-width:3;stroke-opacity:calc(.45 + var(--acq-strength)*.55)}
+.acq-contact text{font:900 18px system-ui,sans-serif;fill:#dfffff;pointer-events:none}
+.acq-contact-center .acq-contact-core{fill:#0c3847}
+.acq-visual-caption{text-align:center;color:#7faebc;font-size:8px;font-weight:900;letter-spacing:.15em;padding:1px 0 5px}
+.acq-readouts{display:flex;flex-direction:column;gap:10px;min-width:0}
+.acq-readout-heading{display:flex;justify-content:space-between;gap:8px;color:#8fb8c4;font-size:9px;font-weight:950;letter-spacing:.14em;padding:3px 3px 2px}
+.acq-reading{--acq-strength:.35;position:relative;overflow:hidden;border:1px solid #2c5161;border-radius:14px;padding:13px;background:linear-gradient(145deg,#102f3f,#0b202d);transition:border-color .2s,box-shadow .2s}
+.acq-reading:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:rgba(91,224,219,calc(.2 + var(--acq-strength)*.8))}
+.acq-reading.is-strongest{border-color:#5be2d9;box-shadow:0 0 0 1px rgba(91,226,217,.14),0 0 22px rgba(59,210,205,.1)}
+.acq-reading-top{display:flex;align-items:center;gap:10px;min-width:0}
+.acq-reading-top>div{min-width:0;flex:1}
+.acq-letter{width:30px;height:30px;flex:0 0 30px;border:1px solid #447e8a;border-radius:9px;display:grid;place-items:center;background:#123c4b;color:#8af5e9;font-size:14px;font-weight:950}
+.acq-reading strong{display:block;color:#e8fbff;font-size:10px;letter-spacing:.07em}
+.acq-reading small{display:block;color:#83aeb8;font-size:8px;margin-top:3px;letter-spacing:.08em}
+.acq-highest{font-size:8px;letter-spacing:.1em;font-weight:950;color:#62ead3}
+.acq-db{font-size:clamp(22px,2.7vw,29px);font-weight:850;letter-spacing:-.045em;color:#f0fcff;font-variant-numeric:tabular-nums;margin:9px 0 8px}
+.acq-meter{height:6px;border-radius:99px;background:#06151f;overflow:hidden}
+.acq-meter i{display:block;width:0%;height:100%;border-radius:99px;background:linear-gradient(90deg,#318aa8,#61e8d7);box-shadow:0 0 12px #61e8d7;transition:width .18s}
+.acq-reading.is-strongest .acq-meter i{background:linear-gradient(90deg,#43cfc8,#adfff0)}
+.acq-strongest{margin-top:auto;border:1px solid #285c65;border-radius:12px;padding:11px;color:#a9cad0;background:#0a2632;font-size:10px;line-height:1.5}
+.acq-strongest-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#62ead3;box-shadow:0 0 10px #62ead3;margin-right:8px}
+.acq-legend{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#82aab5;font-size:8px}
+.acq-legend span{display:flex;align-items:center;gap:6px}.acq-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}.acq-legend-high{background:#8fffe7;box-shadow:0 0 8px #8fffe7}.acq-legend-low{background:#2e788a}
+.acq-note{color:#8eabb8;font-size:10px;line-height:1.65;margin:12px 2px 0}
+@media(max-width:900px){.acq-layout{grid-template-columns:1fr}.acq-anatomy{max-height:none;width:min(100%,650px);margin:auto}.acq-readouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.acq-readout-heading,.acq-strongest,.acq-legend{grid-column:1/-1}.acq-reading{padding:11px}.acq-reading-top{gap:7px}.acq-reading-top>div{min-width:0}.acq-highest{display:none}}
+@media(max-width:600px){.acq-visual{padding:8px 6px 6px}.acq-visual-top{font-size:8px}.acq-readouts{grid-template-columns:1fr}.acq-readout-heading,.acq-strongest,.acq-legend{grid-column:auto}.acq-reading-top{gap:10px}.acq-highest{display:inline}.acq-db{font-size:24px}.acq-note{font-size:9px}}
+
 </style></head>
 <body>
 <header class="topbar">
@@ -262,6 +300,139 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
 <button class="primary" id="btBtn">Connect Bluetooth</button><button id="disconnectBtn" disabled>Disconnect</button><button id="pauseBtn" disabled>Pause graphs</button><button id="clearBtn">Clear display</button><span id="status">Not connected</span></div>
 <div class="row" style="margin-top:10px"><label>Sampling rate</label><select id="sampleRate"><option value="2000" selected>2000 Hz</option></select><label>Display speed</label><select id="speed"><option value="1">Normal</option><option value="0.5" selected>Slow</option><option value="0.25">Very slow</option></select><span class="pill" id="frameStatus">Received frames: 0</span></div>
 <p class="hint">Direct BLE connection to ESP32-WROOM. The Bluetooth chooser shows nearby BLE devices; select ElectroHeart-BLE (or the ESP32 device name). The dashboard verifies the ElectroHeart service after connection. The device sends two 8-byte sample frames per 16-byte BLE notification. This deliberately fits the default BLE ATT payload, avoiding dependence on successful MTU negotiation. Use the AO (analog output) pin, not DO (digital threshold output). Power the modules from 3.3 V, connect grounds together, and keep AO within 0–3.3 V. The dashboard preserves raw ADC samples for plotting and recording; a separate baseline-corrected copy is used for display analysis and estimated beat-candidate timing. No USB data connection, COM port, or Python bridge is required. Use Chrome or Edge over HTTPS.</p></section>
+</section>
+<section class="panel acquisition-panel" id="acquisitionMap">
+  <div class="section-heading">
+    <div>
+      <div class="eyebrow">THREE-CHANNEL ACOUSTIC MAPPING</div>
+      <h2 style="margin:0">Chest auscultation &amp; live acquisition</h2>
+      <p>Illustrated stethoscope placement with live relative signal levels from the three microphone channels.</p>
+    </div>
+    <span class="section-tag">LIVE dBFS MAP</span>
+  </div>
+  <div class="acq-layout">
+    <div class="acq-visual">
+      <div class="acq-visual-top"><span>ANTERIOR CHEST VIEW</span><span class="acq-live"><i></i> LIVE ACQUISITION</span></div>
+      <svg class="acq-anatomy" viewBox="0 0 720 500" role="img" aria-label="Original medical illustration of the upper chest, anatomical heart, three acoustic sensor positions and a doctor placing a stethoscope at the central point">
+        <defs>
+          <linearGradient id="acq-body" x1="0" y1="0" x2="0.9" y2="1">
+            <stop offset="0" stop-color="#1d5266" stop-opacity=".7"/>
+            <stop offset=".55" stop-color="#0d3042" stop-opacity=".88"/>
+            <stop offset="1" stop-color="#091c2b" stop-opacity=".95"/>
+          </linearGradient>
+          <linearGradient id="acq-heart" x1="300" y1="160" x2="465" y2="380">
+            <stop offset="0" stop-color="#ff9da9"/>
+            <stop offset=".48" stop-color="#e95068"/>
+            <stop offset="1" stop-color="#8c3159"/>
+          </linearGradient>
+          <linearGradient id="acq-vessel-red" x1="0" y1="0" x2="1" y2="1">
+            <stop stop-color="#ff9d9d"/><stop offset="1" stop-color="#b63d5b"/>
+          </linearGradient>
+          <linearGradient id="acq-vessel-blue" x1="0" y1="0" x2="1" y2="1">
+            <stop stop-color="#87e3ed"/><stop offset="1" stop-color="#287ca4"/>
+          </linearGradient>
+          <radialGradient id="acq-metal">
+            <stop offset="0" stop-color="#f3ffff"/>
+            <stop offset=".45" stop-color="#9ebbc4"/>
+            <stop offset=".76" stop-color="#395968"/>
+            <stop offset="1" stop-color="#132d3b"/>
+          </radialGradient>
+          <filter id="acq-glow" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="9" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- Transparent upper torso and clavicle silhouette -->
+        <path d="M266 18 L266 78 C264 109 235 129 195 139 C151 150 106 171 82 210 L40 342 C31 372 52 395 84 387 L137 365 L145 461 C147 482 164 492 190 492 L530 492 C556 492 573 482 575 461 L583 365 L636 387 C668 395 689 372 680 342 L638 210 C614 171 569 150 525 139 C485 129 456 109 454 78 L454 18 Z"
+              fill="url(#acq-body)" stroke="#4b879b" stroke-width="3" opacity=".95"/>
+        <path d="M267 79 C295 116 327 129 360 129 C393 129 425 116 453 79" fill="none" stroke="#78b9c6" stroke-width="5" opacity=".55"/>
+        <path d="M180 177 C235 151 294 157 352 191 M540 177 C485 151 426 157 368 191" fill="none" stroke="#74b5c4" stroke-width="5" opacity=".42"/>
+        <!-- Rib cage -->
+        <g fill="none" stroke="#65a1b1" stroke-width="4" opacity=".25">
+          <path d="M357 184 C292 160 225 177 177 226 C150 253 153 282 188 296 C232 314 291 307 351 284"/>
+          <path d="M363 184 C428 160 495 177 543 226 C570 253 567 282 532 296 C488 314 429 307 369 284"/>
+          <path d="M357 219 C295 201 239 217 205 251 C184 272 195 294 224 305 C264 321 310 313 354 296"/>
+          <path d="M363 219 C425 201 481 217 515 251 C536 272 525 294 496 305 C456 321 410 313 366 296"/>
+          <path d="M357 258 C312 249 271 260 248 283 C229 302 244 321 270 328 C300 336 328 327 355 316"/>
+          <path d="M363 258 C408 249 449 260 472 283 C491 302 476 321 450 328 C420 336 392 327 365 316"/>
+        </g>
+        <path d="M360 151 L360 435" fill="none" stroke="#83c0cb" stroke-width="5" opacity=".18"/>
+        <!-- Heart and great vessels -->
+        <g filter="url(#acq-glow)" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M370 204 C363 166 375 127 403 105 C429 84 455 103 455 128 C455 148 438 166 426 183"
+                fill="none" stroke="url(#acq-vessel-red)" stroke-width="27"/>
+          <path d="M392 184 C401 146 433 128 464 139 C487 147 491 167 475 183"
+                fill="none" stroke="url(#acq-vessel-blue)" stroke-width="24"/>
+          <path d="M345 206 C319 172 324 143 346 125 C364 111 382 119 390 136"
+                fill="none" stroke="url(#acq-vessel-blue)" stroke-width="18"/>
+          <path d="M360 235 C324 193 275 203 267 249 C257 300 312 357 376 397 C383 402 391 398 398 391 C450 343 494 282 474 234 C459 198 417 195 390 224 C378 237 372 251 370 264 C367 251 364 242 360 235Z"
+                fill="url(#acq-heart)" stroke="#ffb1bd" stroke-width="4"/>
+          <path d="M368 253 C344 281 342 333 376 390 M382 254 C408 285 424 332 397 389"
+                fill="none" stroke="#7f284e" stroke-width="7" opacity=".7"/>
+          <path d="M280 246 C305 218 340 222 360 251 M392 251 C415 220 451 217 470 245"
+                fill="none" stroke="#ffd7dd" stroke-width="7" opacity=".7"/>
+          <path d="M370 262 C342 273 321 294 311 320 M379 263 C411 275 435 299 447 325"
+                fill="none" stroke="#ffd8d7" stroke-width="5" opacity=".82"/>
+        </g>
+
+        <!-- Stethoscope tubing and doctor's gloved hand -->
+        <path d="M690 70 C647 92 631 136 611 174 C587 217 534 242 454 267 C429 275 407 286 387 300"
+              fill="none" stroke="#06131e" stroke-width="18" stroke-linecap="round"/>
+        <path d="M690 70 C647 92 631 136 611 174 C587 217 534 242 454 267 C429 275 407 286 387 300"
+              fill="none" stroke="#75b7c8" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+        <path d="M720 217 C677 203 639 204 604 222 C571 239 539 262 510 281 C488 295 474 311 482 327 C491 345 511 339 528 327 L557 307 C546 329 550 349 567 354 C583 359 595 341 605 326 L627 299 C618 321 627 340 643 339 C660 338 671 313 684 292 L720 278 Z"
+              fill="#c5e2e9" stroke="#efffff" stroke-width="3" opacity=".92"/>
+        <path d="M510 281 C526 276 543 281 557 293 M528 327 C541 314 552 305 566 298 M567 354 C580 334 594 316 608 306"
+              fill="none" stroke="#5e91a2" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+        <!-- A is the central stethoscope contact point -->
+        <circle cx="360" cy="300" r="65" fill="#57e1df" opacity=".09" filter="url(#acq-glow)"/>
+        <circle cx="360" cy="300" r="48" fill="none" stroke="#68e8e2" stroke-width="3" opacity=".72"/>
+        <circle cx="360" cy="300" r="36" fill="url(#acq-metal)" stroke="#c4eef0" stroke-width="4"/>
+        <circle cx="360" cy="300" r="25" fill="#193b4b" stroke="#7baab8" stroke-width="3"/>
+        <circle cx="360" cy="300" r="8" fill="#d8ffff" opacity=".9"/>
+        <path d="M388 321 L414 341" stroke="#b8d6dd" stroke-width="13" stroke-linecap="round"/>
+        <path d="M388 321 L414 341" stroke="#28495a" stroke-width="5" stroke-linecap="round"/>
+        <!-- Side channel contact markers -->
+        <g id="acqPointB" class="acq-contact" transform="translate(226 282)">
+          <circle class="acq-contact-halo" r="30"/><circle class="acq-contact-core" r="18"/>
+          <text y="6" text-anchor="middle">B</text>
+        </g>
+        <g id="acqPointC" class="acq-contact" transform="translate(500 282)">
+          <circle class="acq-contact-halo" r="30"/><circle class="acq-contact-core" r="18"/>
+          <text y="6" text-anchor="middle">C</text>
+        </g>
+        <g id="acqPointA" class="acq-contact acq-contact-center" transform="translate(360 300)">
+          <circle class="acq-contact-halo" r="76"/><circle class="acq-contact-core" r="59"/>
+          <text y="6" text-anchor="middle">A</text>
+        </g>
+        <g fill="#d8faff" font-family="system-ui,sans-serif" font-weight="800" font-size="13" letter-spacing="2">
+          <text x="226" y="330" text-anchor="middle">SIDE</text>
+          <text x="360" y="394" text-anchor="middle">CENTRE</text>
+          <text x="500" y="330" text-anchor="middle">SIDE</text>
+        </g>
+      </svg>
+      <div class="acq-visual-caption">STETHOSCOPE CONTACT · THREE-POINT ACOUSTIC FIELD</div>
+    </div>
+    <div class="acq-readouts">
+      <div class="acq-readout-heading"><span>CHANNEL LEVELS</span><span>LIVE dBFS</span></div>
+      <article class="acq-reading acq-reading-a" id="acqReadingA">
+        <div class="acq-reading-top"><span class="acq-letter">A</span><div><strong>CENTRE · MIC 2</strong><small>GPIO 35 · CENTRAL CONTACT</small></div><span class="acq-highest" id="acqHighestA">CENTRE</span></div>
+        <div class="acq-db" id="acqDbA">— dBFS</div><div class="acq-meter"><i id="acqMeterA"></i></div>
+      </article>
+      <article class="acq-reading" id="acqReadingB">
+        <div class="acq-reading-top"><span class="acq-letter">B</span><div><strong>LEFT SIDE · MIC 1</strong><small>GPIO 34 · SIDE CONTACT</small></div><span class="acq-highest" id="acqHighestB"></span></div>
+        <div class="acq-db" id="acqDbB">— dBFS</div><div class="acq-meter"><i id="acqMeterB"></i></div>
+      </article>
+      <article class="acq-reading" id="acqReadingC">
+        <div class="acq-reading-top"><span class="acq-letter">C</span><div><strong>RIGHT SIDE · MIC 3</strong><small>GPIO 32 · SIDE CONTACT</small></div><span class="acq-highest" id="acqHighestC"></span></div>
+        <div class="acq-db" id="acqDbC">— dBFS</div><div class="acq-meter"><i id="acqMeterC"></i></div>
+      </article>
+      <div class="acq-strongest" id="acqStrongest"><span class="acq-strongest-dot"></span>Waiting for live microphone samples</div>
+      <div class="acq-legend"><span><i class="acq-legend-high"></i>Higher live level</span><span><i class="acq-legend-low"></i>Lower live level</span></div>
+    </div>
+  </div>
+  <p class="acq-note">The A/B/C markers are an illustrative acquisition layout. Live values are calculated from each microphone channel's RMS level and displayed in dBFS (digital full-scale units), not calibrated acoustic dB SPL. The brightest marker follows the strongest measured channel; no sample values are simulated.</p>
 </section>
 <section class="panel" id="liveMonitor"><div class="section-heading"><div><div class="eyebrow">REAL-TIME ACQUISITION</div><h2 style="margin:0">Noise-reduced PCG waveforms</h2><p>Live acoustic signals after baseline removal, 20–150 Hz band-pass filtering and 50 Hz hum suppression</p></div><span class="section-tag">FILTERED PCG · LIVE</span></div>
 <div class="grid3" style="margin-top:12px">
@@ -480,7 +651,34 @@ function drawRawWave(i,visible,count){
 }
 function drawComparison(visible,count){const cv=$('compareCanvas'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height;drawGrid(ctx,w,h);if(count<2)return;let maxAbs=16;for(let c=0;c<3;c++)for(let q=0;q<visible;q++){const idx=(cursor-visible+q+N)%N;maxAbs=Math.max(maxAbs,Math.abs(ring[c][idx]))}maxAbs*=1.08;ctx.strokeStyle='#91aeb8';ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();ctx.setLineDash([]);for(let c=0;c<3;c++){ctx.strokeStyle=colors[c];ctx.lineWidth=c===2?3.5:2;ctx.beginPath();for(let x=0;x<w;x++){const q=Math.min(visible-1,Math.floor(x*(visible-1)/Math.max(1,w-1))),idx=(cursor-visible+q+N)%N,y=h/2-(ring[c][idx]/maxAbs)*(h*.43);if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.stroke()}ctx.fillStyle='#b9d0d8';ctx.font='11px ui-monospace,monospace';ctx.fillText('+'+Math.round(maxAbs)+' ADC',8,14);ctx.fillText('0 ADC',8,h/2-5);ctx.fillText('-'+Math.round(maxAbs)+' ADC',8,h-5);const legend=[['LEFT · GPIO 34',colors[0]],['CENTRE · GPIO 35',colors[1]],['RIGHT · GPIO 32',colors[2]]];ctx.font='bold 13px system-ui';let lx=w-330;for(const [label,color] of legend){ctx.fillStyle=color;ctx.fillRect(lx,25,18,4);ctx.fillText(label,lx+24,31);lx+=label.startsWith('LEFT')?112:label.startsWith('CENTRE')?132:0}}
 function drawEnvelope(visible,count){const cv=$('envelopeCanvas'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height;drawGrid(ctx,w,h);if(count<2)return;let maxAbs=16;for(let c=0;c<3;c++)for(let q=0;q<visible;q++){const idx=(cursor-visible+q+N)%N;maxAbs=Math.max(maxAbs,Math.abs(ring[c][idx]))}maxAbs*=1.08;for(let c=0;c<3;c++){ctx.strokeStyle=colors[c];ctx.lineWidth=2;ctx.beginPath();for(let x=0;x<w;x++){const q=Math.min(visible-1,Math.floor(x*(visible-1)/Math.max(1,w-1))),idx=(cursor-visible+q+N)%N,y=h-9-(Math.abs(ring[c][idx])/maxAbs)*(h-18);if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.stroke()}ctx.fillStyle='#b9d0d8';ctx.font='11px ui-monospace,monospace';ctx.fillText('0 ADC',8,h-5);ctx.fillText('MAX '+Math.round(maxAbs)+' ADC',8,14)}
-function draw(){if(!paused){const step=Number($('speed').value),visible=Math.max(1,Math.min(N,Math.floor(N*step),frameCount)),count=frameCount;for(let i=0;i<3;i++){drawRawWave(i,visible,count);let mean=0;for(let k=0;k<N;k++)mean+=ring[i][k];mean/=N;let sum=0;for(let k=0;k<N;k++)sum+=(ring[i][k]-mean)**2;const rms=Math.sqrt(sum/N),db=rms?20*Math.log10(rms/2047):-120;$('db'+(i+1)).textContent=db.toFixed(1)+' dBFS'}drawComparison(visible,count);drawEnvelope(visible,count)}const now=performance.now();if(now-lastRateAt>=1000){$('dataRate').textContent=Math.round(rateFrames*1000/(now-lastRateAt))+' fps';rateFrames=0;lastRateAt=now}if(now-selectedLevelAt>=250){updateSelectedLevel();selectedLevelAt=now}requestAnimationFrame(draw)}
+function updateAcquisitionMap(){
+ const configs=[
+  {key:'A',dbId:'db2',readingId:'acqReadingA',pointId:'acqPointA',valueId:'acqDbA',meterId:'acqMeterA',badgeId:'acqHighestA'},
+  {key:'B',dbId:'db1',readingId:'acqReadingB',pointId:'acqPointB',valueId:'acqDbB',meterId:'acqMeterB',badgeId:'acqHighestB'},
+  {key:'C',dbId:'db3',readingId:'acqReadingC',pointId:'acqPointC',valueId:'acqDbC',meterId:'acqMeterC',badgeId:'acqHighestC'}
+ ];
+ if(frameCount<=0){
+  for(const c of configs){$(c.valueId).textContent='— dBFS';$(c.meterId).style.width='0%';$(c.readingId).classList.remove('is-strongest');$(c.pointId).style.setProperty('--acq-strength','.28');$(c.badgeId).textContent='';}
+  $('acqStrongest').innerHTML='<span class="acq-strongest-dot"></span>Waiting for live microphone samples';
+  return;
+ }
+ const values=configs.map(c=>{const n=parseFloat($(c.dbId).textContent);return Number.isFinite(n)?n:-120;});
+ const min=Math.min(...values),max=Math.max(...values),span=Math.max(.01,max-min);
+ const strongest=values.indexOf(max);
+ configs.forEach((c,i)=>{
+  const relative=(values[i]-min)/span;
+  const strength=.28+relative*.72;
+  const meter=12+relative*88;
+  $(c.valueId).textContent=values[i].toFixed(1)+' dBFS';
+  $(c.meterId).style.width=meter.toFixed(0)+'%';
+  $(c.readingId).style.setProperty('--acq-strength',strength.toFixed(2));
+  $(c.pointId).style.setProperty('--acq-strength',strength.toFixed(2));
+  $(c.readingId).classList.toggle('is-strongest',i===strongest);
+  $(c.badgeId).textContent=i===strongest?'HIGHEST':'';
+ });
+ $('acqStrongest').innerHTML='<span class="acq-strongest-dot"></span>Highest live level: <strong>'+configs[strongest].key+' · '+values[strongest].toFixed(1)+' dBFS</strong>';
+}
+function draw(){if(!paused){const step=Number($('speed').value),visible=Math.max(1,Math.min(N,Math.floor(N*step),frameCount)),count=frameCount;for(let i=0;i<3;i++){drawRawWave(i,visible,count);let mean=0;for(let k=0;k<N;k++)mean+=ring[i][k];mean/=N;let sum=0;for(let k=0;k<N;k++)sum+=(ring[i][k]-mean)**2;const rms=Math.sqrt(sum/N),db=rms?20*Math.log10(rms/2047):-120;$('db'+(i+1)).textContent=db.toFixed(1)+' dBFS'}drawComparison(visible,count);drawEnvelope(visible,count)}updateAcquisitionMap();const now=performance.now();if(now-lastRateAt>=1000){$('dataRate').textContent=Math.round(rateFrames*1000/(now-lastRateAt))+' fps';rateFrames=0;lastRateAt=now}if(now-selectedLevelAt>=250){updateSelectedLevel();selectedLevelAt=now}requestAnimationFrame(draw)}
 requestAnimationFrame(draw);
 $('audioStart').onclick=async()=>{try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();await audioCtx.resume();audioNode=audioCtx.createScriptProcessor(1024,0,1);const gain=audioCtx.createGain();gain.gain.value=Number($('volume').value);audioNode.onaudioprocess=e=>{const out=e.outputBuffer.getChannelData(0),sel=$('audioSource').value;for(let n=0;n<out.length;n++){audioPhase+=Number($('sampleRate').value)/audioCtx.sampleRate;if(audioPhase>=1){audioPhase-=1;const ids=sel==='mix'?[0,1,2]:[Number(sel)];let v=0,count=0;for(const i of ids){const q=audioQueue[i];if(q.length){v+=q.shift();count++}}audioCurrent=count?v/count:0}out[n]=audioCurrent}};audioNode.connect(gain);gain.connect(audioCtx.destination);audioGain=gain;audioQueue.forEach(q=>q.length=0);audioPhase=0;audioCurrent=0;$('audioStart').disabled=true;$('audioStop').disabled=false}catch(e){status('Audio error: '+e.message)}};
 $('audioStop').onclick=()=>{if(audioNode){audioNode.disconnect();audioNode=null}if(audioCtx){audioCtx.close();audioCtx=null}audioGain=null;audioQueue.forEach(q=>q.length=0);$('audioStart').disabled=false;$('audioStop').disabled=true};
