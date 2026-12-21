@@ -188,7 +188,7 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
 .acq-readouts{display:flex;flex-direction:column;gap:10px;min-width:0}
 .acq-readout-heading{display:flex;justify-content:space-between;gap:8px;color:#8fb8c4;font-size:9px;font-weight:950;letter-spacing:.14em;padding:3px 3px 2px}
 .acq-reading{--acq-strength:.35;position:relative;overflow:hidden;border:1px solid #2c5161;border-radius:14px;padding:13px;background:linear-gradient(145deg,#102f3f,#0b202d);transition:border-color .2s,box-shadow .2s}
-.acq-reading:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:rgba(91,224,219,calc(.2 + var(--acq-strength)*.8))}
+.acq-reading:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#58dcd5;opacity:var(--acq-strength)}
 .acq-reading.is-strongest{border-color:#5be2d9;box-shadow:0 0 0 1px rgba(91,226,217,.14),0 0 22px rgba(59,210,205,.1)}
 .acq-reading-top{display:flex;align-items:center;gap:10px;min-width:0}
 .acq-reading-top>div{min-width:0;flex:1}
@@ -405,12 +405,11 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
         </g>
         <g id="acqPointA" class="acq-contact acq-contact-center" transform="translate(360 300)">
           <circle class="acq-contact-halo" r="70"/><circle class="acq-contact-core" r="46"/>
-          <text y="88" text-anchor="middle">A</text>
         </g>
         <g fill="#d8faff" font-family="system-ui,sans-serif" font-weight="800" font-size="13" letter-spacing="2">
-          <text x="226" y="330" text-anchor="middle">SIDE</text>
-          <text x="360" y="394" text-anchor="middle">CENTRE</text>
-          <text x="500" y="330" text-anchor="middle">SIDE</text>
+          <text x="226" y="330" text-anchor="middle">SIDE B</text>
+          <text x="360" y="418" text-anchor="middle">CENTRE A</text>
+          <text x="500" y="330" text-anchor="middle">SIDE C</text>
         </g>
       </svg>
       <div class="acq-visual-caption">STETHOSCOPE CONTACT · THREE-POINT ACOUSTIC FIELD</div>
@@ -668,7 +667,7 @@ function updateAcquisitionMap(){
  const similar=span<.25;
  const strongest=similar?-1:values.indexOf(max);
  configs.forEach((c,i)=>{
-  const relative=similar?.5:(values[i]-min)/span;
+  const relative=similar ? 0.5 : (values[i]-min)/span;
   const strength=.28+relative*.72;
   const meter=similar?50:12+relative*88;
   $(c.valueId).textContent=values[i].toFixed(1)+' dBFS';
