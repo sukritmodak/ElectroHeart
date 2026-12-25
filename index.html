@@ -236,10 +236,10 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
       <span>CLINICIAN VIEW · THREE-CHANNEL ACOUSTIC MAPPING</span>
     </div>
   </header>
-  <section class="panel connect-card"><div class="connect-intro"><div class="eyebrow">DEVICE SETUP</div><h2>Connect your ElectroHeart</h2><p>Pair your ESP32 over Bluetooth Low Energy and start viewing live acoustic signals.</p></div><div class="row">
-<button class="primary" id="btBtn">Connect Bluetooth</button><button id="disconnectBtn" disabled>Disconnect</button><button id="pauseBtn" disabled>Pause graphs</button><button id="clearBtn">Clear display</button><span id="status">Not connected</span></div>
+  <section class="panel connect-card"><div class="connect-intro"><div class="eyebrow">DEVICE SETUP</div><h2>Connect your ElectroHeart</h2><p>Connect your ESP32 using Bluetooth Classic SPP (Windows Bluetooth outgoing COM port) or choose BLE if you are using BLE firmware.</p></div><div class="row">
+<button class="primary" id="btBtn">Connect Classic Bluetooth (SPP)</button><button id="bleBtn">Connect BLE</button><button id="disconnectBtn" disabled>Disconnect</button><button id="pauseBtn" disabled>Pause graphs</button><button id="clearBtn">Clear display</button><span id="status">Not connected</span></div>
 <div class="row" style="margin-top:10px"><label>Sampling rate</label><select id="sampleRate"><option value="2000" selected>2000 Hz</option></select><label>Display speed</label><select id="speed"><option value="1">Normal</option><option value="0.5" selected>Slow</option><option value="0.25">Very slow</option></select><span class="pill" id="frameStatus">Received frames: 0</span></div>
-<p class="hint">Direct BLE connection to ESP32-WROOM. The Bluetooth chooser shows nearby BLE devices; select ElectroHeart-BLE (or the ESP32 device name). The dashboard verifies the ElectroHeart service after connection. The device sends twenty 8-byte sample frames per 160-byte BLE notification to reduce BLE notification overhead at 2000 samples/second. The ESP32 requests ATT MTU 185; the connected computer/phone must negotiate MTU of at least 163 bytes for this packet size. Use the AO (analog output) pin, not DO (digital threshold output). Power the modules from 3.3 V, connect grounds together, and keep AO within 0–3.3 V. The dashboard preserves raw ADC samples for plotting and recording; a separate baseline-corrected copy is used for display analysis and estimated beat-candidate timing. No USB data connection, COM port, or Python bridge is required. Use Chrome or Edge over HTTPS.</p></section>
+<p class="hint">Classic SPP: pair ElectroHeart in Windows Bluetooth settings, then select its OUTGOING Bluetooth COM port in Chrome. The SPP stream uses 8-byte frames: A5 5A + LEFT/CENTRE/RIGHT uint16 ADC values. Alternatively, use Connect BLE with BLE firmware. Use AO (analog output), not DO. Power microphone modules from 3.3 V, share ground, and keep AO within 0–3.3 V. Raw ADC samples are retained for plotting and recording; filtered copies are used only for display analysis.</p></section>
 </section>
 <section class="panel acquisition-panel" id="acquisitionMap">
   <div class="section-heading">
@@ -409,13 +409,13 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
 'use strict';
 const $=id=>document.getElementById(id), N=1200, channels=3, colors=['#ff709f','#55d9e8','#ffc46b','#c4a5ff'];
 const rawRing=Array.from({length:3},()=>new Uint16Array(N)), ring=Array.from({length:3},()=>new Float32Array(N)), events=Array.from({length:4},()=>[]), dcBaseline=[null,null,null], channelSamples=[0,0,0];
-let cursor=0, frameCount=0, active=false, paused=false, bleDevice=null, bleServer=null, bleCharacteristic=null, parser=[], totalFrames=0, lastRateAt=performance.now(), rateFrames=0, selectedLevelAt=0, audioPhase=0, audioCurrent=0, audioGain=null, firstPacket=false;
+let cursor=0, frameCount=0, active=false, paused=false, bleDevice=null, bleServer=null, bleCharacteristic=null, parser=[], totalFrames=0, lastRateAt=performance.now(), rateFrames=0, selectedLevelAt=0, audioPhase=0, audioCurrent=0, audioGain=null, firstPacket=false, serialPort=null, serialReader=null, serialReadTask=null;
 let sampleCounter=0, record=false, recordStart=0, recordFrames=0, recordBytes=0, csvRows=[], audioCtx=null, audioNode=null, audioQueue=[[],[],[]], audioWrite=0;
 let bleNotificationCount=0,lastNotifyAt=0,lastPacketBytes=0,connectionStartedAt=0;
 const det=Array.from({length:4},()=>({prev2:0,prev:0,envelope:0,noise:1,lastCandidate:-1,lastS1:-1,lastS2:-1,pendingCandidate:null,intervals:[],bpm:null,s1:0,s2:0,peak:0,hpX:0,hpY:0,lp:0,nx1:0,nx2:0,ny1:0,ny2:0}));
 const fmtBytes=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
 function status(s){$('status').textContent=s}
-function setConnected(on){active=on;$('btBtn').disabled=on;$('disconnectBtn').disabled=!on;$('pauseBtn').disabled=!on;$('recordBtn').disabled=!on;}
+function setConnected(on){active=on;$('btBtn').disabled=on;$('bleBtn').disabled=on;$('disconnectBtn').disabled=!on;$('pauseBtn').disabled=!on;$('recordBtn').disabled=!on;}
 function filterPCG(i,x){const d=det[i],sr=Number($('sampleRate').value),hpA=Math.exp(-2*Math.PI*20/sr),lpA=1-Math.exp(-2*Math.PI*150/sr);const hp=hpA*(d.hpY+x-d.hpX);d.hpX=x;d.hpY=hp;d.lp+=lpA*(hp-d.lp);const w=2*Math.PI*50/sr,Q=20,alpha=Math.sin(w)/(2*Q),a0=1+alpha,b0=1/a0,b1=-2*Math.cos(w)/a0,b2=1/a0,a1=b1,a2=(1-alpha)/a0;const y=b0*d.lp+b1*d.nx1+b2*d.nx2-a1*d.ny1-a2*d.ny2;d.nx2=d.nx1;d.nx1=d.lp;d.ny2=d.ny1;d.ny1=y;return y;}
 function frame(a,b,c){const vals=[a,b,c],centered=[];if(window.electroHeartFhrProcess)window.electroHeartFhrProcess(vals);for(let i=0;i<3;i++){const v=vals[i];if(dcBaseline[i]===null)dcBaseline[i]=v;dcBaseline[i]+=(v-dcBaseline[i])*0.002;const signal=v-dcBaseline[i],filtered=filterPCG(i,signal);centered.push(filtered);rawRing[i][cursor]=v;ring[i][cursor]=filtered;channelSamples[i]++;$('adc'+(i+1)).textContent=v;$('baseline'+(i+1)).textContent=Math.round(dcBaseline[i]);$('envelope'+(i+1)).textContent=Math.round(Math.abs(filtered));if(audioNode){audioQueue[i].push(Math.max(-1,Math.min(1,signal/700)));if(audioQueue[i].length>4096)audioQueue[i].splice(0,2048);}detect(i,filtered)}detect(3,(centered[0]+centered[1]+centered[2])/3);cursor=(cursor+1)%N;frameCount++;totalFrames++;rateFrames++;$('frameStatus').textContent='Received frames: '+totalFrames.toLocaleString();if(record){const t=(performance.now()-recordStart).toFixed(2);const row=[t,a,b,c,dcBaseline[0],dcBaseline[1],dcBaseline[2],Math.abs(centered[0]),Math.abs(centered[1]),Math.abs(centered[2]),det[0].s1,det[0].s2,det[1].s1,det[1].s2,det[2].s1,det[2].s2,det[3].s1,det[3].s2,det[0].bpm??'',det[1].bpm??'',det[2].bpm??'',det[3].bpm??''].join(',');csvRows.push(row);recordFrames++;recordBytes+=row.length+2;if(recordFrames%200===0){$('recordRows').textContent=recordFrames.toLocaleString();$('recordSize').textContent=fmtBytes(recordBytes)}}}
 function acceptS1(i,candidate,sr){
@@ -479,7 +479,20 @@ function event(i,type,label){const t=(sampleCounter/Number($('sampleRate').value
 function updateConsensus(){const valid=det.slice(0,3).map(x=>x.bpm).filter(x=>x!==null);if(valid.length){const sorted=[...valid].sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);$('consensus').textContent=sorted.length%2?sorted[mid]+' BPM':Math.round((sorted[mid-1]+sorted[mid])/2)+' BPM'}else $('consensus').textContent='--';$('detectorState').textContent=valid.length?'Detector: '+valid.length+' channel(s) reporting':'Detector: collecting valid S1 cycles'}
 function expireDetectors(){const sr=Number($('sampleRate').value);let changed=false;for(let i=0;i<4;i++){const d=det[i];if(d.lastS1>=0&&sampleCounter-d.lastS1>sr*2){d.lastS1=-1;d.lastS2=-1;d.intervals=[];d.pendingCandidate=null;d.bpm=null;d.envelope=0;d.noise=1;d.hpX=d.hpY=d.lp=d.nx1=d.nx2=d.ny1=d.ny2=0;if(i<3){$('bpm'+(i+1)).textContent='--';$('statBpm'+(i+1)).textContent='--';$('quality'+(i+1)).textContent='Waiting'}else $('avgBpm').textContent='--';changed=true}}if(changed){updateConsensus();updateAnalysisSelection()}}
 function parseBytes(bytes){parser.push(...bytes);while(parser.length>=8){let k=parser.indexOf(0xA5);if(k<0){parser=[];break}if(k>0)parser.splice(0,k);if(parser.length<8)break;if(parser[1]!==0x5A){parser.shift();continue}const a=parser[2]|(parser[3]<<8),b=parser[4]|(parser[5]<<8),c=parser[6]|(parser[7]<<8);if(a>4095||b>4095||c>4095){parser.shift();continue}parser.splice(0,8);sampleCounter++;frame(a,b,c);expireDetectors()}}
-async function disconnect(){active=false;parser=[];if(record){record=false;$('recordBtn').disabled=true;$('stopRecordBtn').disabled=true;$('downloadBtn').disabled=recordFrames===0;$('recordStatus').textContent='Stopped · '+recordFrames+' frames'}try{if(bleCharacteristic)bleCharacteristic.removeEventListener('characteristicvaluechanged',onBleValue)}catch(e){}try{if(bleDevice&&bleDevice.gatt&&bleDevice.gatt.connected)bleDevice.gatt.disconnect()}catch(e){}bleCharacteristic=null;bleServer=null;bleDevice=null;$('btBtn').disabled=false;$('disconnectBtn').disabled=true;$('pauseBtn').disabled=true;$('recordBtn').disabled=true;status('Bluetooth disconnected');}
+async function disconnect(){
+ active=false;parser=[];
+ if(record){record=false;$('recordBtn').disabled=true;$('stopRecordBtn').disabled=true;$('downloadBtn').disabled=recordFrames===0;$('recordStatus').textContent='Stopped · '+recordFrames+' frames'}
+ try{if(serialReader)await serialReader.cancel()}catch(e){}
+ try{if(serialReader){serialReader.releaseLock()}}catch(e){}
+ serialReader=null;
+ try{if(serialPort&&serialPort.readable===null){}else if(serialPort)await serialPort.close()}catch(e){}
+ serialPort=null;serialReadTask=null;
+ try{if(bleCharacteristic)bleCharacteristic.removeEventListener('characteristicvaluechanged',onBleValue)}catch(e){}
+ try{if(bleDevice&&bleDevice.gatt&&bleDevice.gatt.connected)bleDevice.gatt.disconnect()}catch(e){}
+ bleCharacteristic=null;bleServer=null;bleDevice=null;
+ $('btBtn').disabled=false;$('bleBtn').disabled=false;$('disconnectBtn').disabled=true;$('pauseBtn').disabled=true;$('recordBtn').disabled=true;
+ status('Bluetooth disconnected');
+}
 function onBleValue(event){
  const value=event.target.value,bytes=new Uint8Array(value.buffer,value.byteOffset,value.byteLength);
  bleNotificationCount++;lastNotifyAt=performance.now();lastPacketBytes=bytes.length;
@@ -490,7 +503,7 @@ function onBleValue(event){
 $('disconnectBtn').onclick=disconnect;
 function handleGattDisconnected(){active=false;parser=[];bleCharacteristic=null;bleServer=null;$('btBtn').disabled=false;$('disconnectBtn').disabled=true;$('pauseBtn').disabled=true;$('recordBtn').disabled=true;status('ESP32 disconnected. Power-cycle the board and reconnect.');}
 $('disconnectBtn').onclick=disconnect;
-$('btBtn').onclick=async()=>{
+$('bleBtn').onclick=async()=>{
  if(!navigator.bluetooth){status('Web Bluetooth unavailable. Use Chrome or Edge on HTTPS on a computer with Bluetooth LE.');return}
  try{
   status('Opening Bluetooth device chooser…');
@@ -523,13 +536,55 @@ $('btBtn').onclick=async()=>{
   try{if(bleCharacteristic)bleCharacteristic.removeEventListener('characteristicvaluechanged',onBleValue)}catch(_){}
   try{if(bleDevice&&bleDevice.gatt&&bleDevice.gatt.connected)bleDevice.gatt.disconnect()}catch(_){}
   bleCharacteristic=null;bleServer=null;bleDevice=null;active=false;
-  $('btBtn').disabled=false;$('disconnectBtn').disabled=true;$('pauseBtn').disabled=true;$('recordBtn').disabled=true;
+  $('btBtn').disabled=false;$('bleBtn').disabled=false;$('disconnectBtn').disabled=true;$('pauseBtn').disabled=true;$('recordBtn').disabled=true;
   if(name==='NotFoundError')status('No ElectroHeart-BLE found. Power the ESP32, upload the updated firmware, and scan again.');
   else if(name==='SecurityError'||name==='NotAllowedError')status('Bluetooth permission denied. Allow Bluetooth for this HTTPS site in Chrome/Edge site settings.');
   else if(name==='NetworkError')status('BLE connection failed. Close other BLE apps/tabs, move closer to the ESP32, power-cycle it, and retry.');
   else status('Bluetooth error: '+message);
  }
 };
+
+// Bluetooth Classic SPP reader (Windows Chrome/Edge Web Serial).
+async function readClassicSerial(){
+ try{
+  serialReader=serialPort.readable.getReader();
+  while(active){
+   const {value,done}=await serialReader.read();
+   if(done)break;
+   if(value&&value.length){
+    firstPacket=true;lastNotifyAt=performance.now();
+    parseBytes(value);
+    $('frameStatus').textContent='Received frames: '+sampleCounter.toLocaleString()+' · Classic SPP bytes received';
+    if(sampleCounter>0&&sampleCounter%500===0)status('Classic Bluetooth connected · '+sampleCounter.toLocaleString()+' samples received');
+   }
+  }
+ }catch(e){
+  if(active)status('Bluetooth serial read error: '+(e.message||e));
+ }finally{
+  try{if(serialReader)serialReader.releaseLock()}catch(e){}
+  serialReader=null;
+  if(active){active=false;$('btBtn').disabled=false;$('bleBtn').disabled=false;$('disconnectBtn').disabled=true;$('pauseBtn').disabled=true;$('recordBtn').disabled=true;status('Classic Bluetooth stream ended. Check the outgoing COM port and reconnect.')}
+ }
+}
+$('btBtn').onclick=async()=>{
+ if(!('serial' in navigator)){status('Web Serial is unavailable. Use Chrome or Edge on HTTPS on Windows, and pair ElectroHeart first in Windows Bluetooth settings.');return}
+ try{
+  parser=[];sampleCounter=0;firstPacket=false;
+  $('frameStatus').textContent='Received frames: 0 · choose the ElectroHeart Bluetooth OUTGOING COM port';
+  status('Choose the ElectroHeart Bluetooth OUTGOING COM port…');
+  serialPort=await navigator.serial.requestPort();
+  await serialPort.open({baudRate:115200,bufferSize:65536});
+  setConnected(true);
+  status('Classic Bluetooth SPP connected · waiting for ADC frames…');
+  serialReadTask=readClassicSerial();
+ }catch(e){
+  try{if(serialPort)await serialPort.close()}catch(_){}
+  serialPort=null;active=false;
+  $('btBtn').disabled=false;$('bleBtn').disabled=false;$('disconnectBtn').disabled=true;$('pauseBtn').disabled=true;$('recordBtn').disabled=true;
+  status('Classic Bluetooth connection failed: '+(e.message||e));
+ }
+};
+
 $('pauseBtn').onclick=()=>{paused=!paused;$('pauseBtn').textContent=paused?'Resume graphs':'Pause graphs';};
 $('clearBtn').onclick=()=>{ring.forEach(x=>x.fill(0));rawRing.forEach(x=>x.fill(0));cursor=0;frameCount=0;dcBaseline.fill(null);for(let i=0;i<3;i++){channelSamples[i]=0;['adc','baseline','envelope'].forEach(prefix=>$(prefix+(i+1)).textContent='—')}for(let i=0;i<4;i++){det[i].intervals=[];det[i].pendingCandidate=null;det[i].bpm=null;det[i].envelope=0;det[i].noise=1;det[i].hpX=det[i].hpY=det[i].lp=det[i].nx1=det[i].nx2=det[i].ny1=det[i].ny2=0;det[i].lastS1=-1;det[i].lastS2=-1;det[i].lastCandidate=-1;det[i].s1=0;det[i].s2=0;det[i].prev=0;det[i].prev2=0;events[i].length=0;if(i<3){$('bpm'+(i+1)).textContent='--';$('statBpm'+(i+1)).textContent='--';$('event'+(i+1)).textContent='Beats: 0';$('quality'+(i+1)).textContent='Waiting'}}$('avgBpm').textContent='--';sampleCounter=0;$('events').textContent='No detected events yet.';updateConsensus();updateAnalysisSelection()};
 function drawGrid(ctx,w,h){ctx.clearRect(0,0,w,h);ctx.strokeStyle='#20384e';ctx.lineWidth=1;for(let n=1;n<4;n++){ctx.beginPath();ctx.moveTo(0,n*h/4);ctx.lineTo(w,n*h/4);ctx.stroke()}}
