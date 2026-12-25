@@ -239,7 +239,7 @@ canvas{background-image:linear-gradient(rgba(83,167,184,.055) 1px,transparent 1p
   <section class="panel connect-card"><div class="connect-intro"><div class="eyebrow">DEVICE SETUP</div><h2>Connect your ElectroHeart</h2><p>Pair your ESP32 over Bluetooth Low Energy and start viewing live acoustic signals.</p></div><div class="row">
 <button class="primary" id="btBtn">Connect Bluetooth</button><button id="disconnectBtn" disabled>Disconnect</button><button id="pauseBtn" disabled>Pause graphs</button><button id="clearBtn">Clear display</button><span id="status">Not connected</span></div>
 <div class="row" style="margin-top:10px"><label>Sampling rate</label><select id="sampleRate"><option value="2000" selected>2000 Hz</option></select><label>Display speed</label><select id="speed"><option value="1">Normal</option><option value="0.5" selected>Slow</option><option value="0.25">Very slow</option></select><span class="pill" id="frameStatus">Received frames: 0</span></div>
-<p class="hint">Direct BLE connection to ESP32-WROOM. The Bluetooth chooser shows nearby BLE devices; select ElectroHeart-BLE (or the ESP32 device name). The dashboard verifies the ElectroHeart service after connection. The device sends two 8-byte sample frames per 16-byte BLE notification. This deliberately fits the default BLE ATT payload, avoiding dependence on successful MTU negotiation. Use the AO (analog output) pin, not DO (digital threshold output). Power the modules from 3.3 V, connect grounds together, and keep AO within 0–3.3 V. The dashboard preserves raw ADC samples for plotting and recording; a separate baseline-corrected copy is used for display analysis and estimated beat-candidate timing. No USB data connection, COM port, or Python bridge is required. Use Chrome or Edge over HTTPS.</p></section>
+<p class="hint">Direct BLE connection to ESP32-WROOM. The Bluetooth chooser shows nearby BLE devices; select ElectroHeart-BLE (or the ESP32 device name). The dashboard verifies the ElectroHeart service after connection. The device sends twenty 8-byte sample frames per 160-byte BLE notification to reduce BLE notification overhead at 2000 samples/second. The ESP32 requests ATT MTU 185; the connected computer/phone must negotiate MTU of at least 163 bytes for this packet size. Use the AO (analog output) pin, not DO (digital threshold output). Power the modules from 3.3 V, connect grounds together, and keep AO within 0–3.3 V. The dashboard preserves raw ADC samples for plotting and recording; a separate baseline-corrected copy is used for display analysis and estimated beat-candidate timing. No USB data connection, COM port, or Python bridge is required. Use Chrome or Edge over HTTPS.</p></section>
 </section>
 <section class="panel acquisition-panel" id="acquisitionMap">
   <div class="section-heading">
@@ -618,8 +618,10 @@ requestAnimationFrame(draw);
 // Explicit transport watchdog: distinguishes a connected GATT link from actual ADC notifications.
 setInterval(()=>{
  if(active&&!firstPacket&&performance.now()-(lastNotifyAt||connectionStartedAt)>3500){
-  status('BLE connected, but no ADC notifications received. Upload the matching 16-byte ElectroHeart firmware and check the ESP32 microphone wiring.');
+  status('GATT connected, but no BLE notifications arrived. Re-upload firmware/ElectroHeart_3CH.ino and reconnect.');
   $('frameStatus').textContent='Received frames: 0 · no BLE notifications';
+ }else if(active&&firstPacket&&sampleCounter===0&&performance.now()-lastNotifyAt<2500){
+  status('BLE packets arrive, but no valid A5 5A ADC frames were decoded. Check packet format and ATT MTU.');
  }else if(active&&firstPacket&&performance.now()-lastNotifyAt>2500){
   status('BLE notifications stopped. Check ESP32 power, range and firmware.');
  }
