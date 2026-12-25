@@ -3,88 +3,161 @@
 #include <BLEServer.h>
 #include <BLEUtils.h>
 #include <BLE2902.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/queue.h"
 
-// ElectroHeart BLE-only firmware for classic ESP32 / ESP32-WROOM.
-// Three KY-037/KY-038 analog outputs (AO): GPIO 34, 35, 32. Sample rate: 2000 Hz.
-// Power microphone modules from 3.3 V, share GND, and never exceed 3.3 V on AO.
-// Each 8-byte frame: A5 5A + three uint16 little-endian ADC values.
-// Two frames are batched into a 16-byte BLE notification. This stays below the\n// default ATT notification payload (20 bytes with the default MTU of 23), so\n// all three ADC values, including RIGHT / GPIO 32, are not dependent on MTU negotiation.
+// =====================================================
+// ELECTROHEART - ESP32-WROOM - THREE CHANNEL PCG
+// BLE ONLY | RAW ANALOG DATA | 2000 SAMPLES/SECOND
+// =====================================================
+// Keep 20 sample frames in each BLE notification.
+// 20 * 8 bytes = 160 bytes; this requires negotiated ATT MTU >= 163.
+// BLEDevice::setMTU(185) requests enough room. If the central cannot
+// negotiate this MTU, use the 16-byte fallback firmware packet mode.
 
-#if !defined(CONFIG_BT_ENABLED) || !defined(CONFIG_BLUEDROID_ENABLED)
-#error "BLE unavailable: select a classic ESP32 board such as ESP32 Dev Module, not ESP32-S3."
-#endif
-
-static constexpr uint8_t PIN_MIC1=34, PIN_MIC2=35, PIN_MIC3=32;
-static constexpr uint32_t SAMPLE_RATE=2000, SAMPLE_PERIOD_US=1000000UL/SAMPLE_RATE;
-static constexpr size_t FRAME_SIZE=8, FRAMES_PER_PACKET=2, PACKET_SIZE=FRAME_SIZE*FRAMES_PER_PACKET; // 16-byte BLE notification
+static constexpr uint8_t MIC_LEFT=34, MIC_CENTRE=35, MIC_RIGHT=32;
+static constexpr uint8_t DO_LEFT=14, DO_CENTRE=27, DO_RIGHT=26;
+static constexpr uint32_t SAMPLE_RATE=2000;
+static constexpr uint32_t SAMPLE_PERIOD_US=1000000UL/SAMPLE_RATE;
 static const char* DEVICE_NAME="ElectroHeart-BLE";
 static const char* SERVICE_UUID="6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 static const char* TX_UUID="6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 
-BLECharacteristic* txCharacteristic=nullptr;
-uint8_t notifyBuffer[PACKET_SIZE];
-size_t notifyLength=0;
-uint32_t nextSample=0;
-bool clientConnected=false;
+static constexpr size_t FRAME_SIZE=8;
+static constexpr size_t FRAMES_PER_PACKET=20;
+static constexpr size_t PACKET_SIZE=FRAME_SIZE*FRAMES_PER_PACKET;
+
+struct DataPacket { uint8_t bytes[PACKET_SIZE]; };
+static QueueHandle_t packetQueue=nullptr;
+static BLECharacteristic* txCharacteristic=nullptr;
+static volatile bool clientConnected=false;
+static volatile uint32_t droppedPackets=0;
+static volatile uint32_t sentPackets=0;
+
+static inline void put16(uint8_t* p,uint16_t value){
+  p[0]=(uint8_t)(value&0xFF);
+  p[1]=(uint8_t)((value>>8)&0xFF);
+}
 
 class ServerCallbacks: public BLEServerCallbacks {
-  void onConnect(BLEServer*) override { clientConnected=true; notifyLength=0; Serial.println("BLE client connected"); }
-  void onDisconnect(BLEServer*) override { clientConnected=false; notifyLength=0; Serial.println("BLE client disconnected; restarting advertising"); BLEDevice::startAdvertising(); }
+  void onConnect(BLEServer* server) override {
+    clientConnected=true;
+    Serial.println("BLE central connected");
+  }
+  void onDisconnect(BLEServer* server) override {
+    clientConnected=false;
+    Serial.println("BLE central disconnected; advertising restarted");
+    BLEDevice::startAdvertising();
+  }
 };
 
-static inline void put16(uint8_t* p,uint16_t v){p[0]=(uint8_t)(v&0xFF);p[1]=(uint8_t)(v>>8);}
-static void appendSample(){
-  uint8_t* p=&notifyBuffer[notifyLength];
-  p[0]=0xA5;p[1]=0x5A;
-  put16(p+2,(uint16_t)analogRead(PIN_MIC1));
-  put16(p+4,(uint16_t)analogRead(PIN_MIC2));
-  put16(p+6,(uint16_t)analogRead(PIN_MIC3));
-  notifyLength+=FRAME_SIZE;
+void acquisitionTask(void* parameter){
+  DataPacket packet;
+  size_t position=0;
+  uint32_t nextSample=micros();
+
+  for(;;){
+    nextSample+=SAMPLE_PERIOD_US;
+    while((int32_t)(micros()-nextSample)<0) taskYIELD();
+
+    const uint16_t left=(uint16_t)analogRead(MIC_LEFT);
+    const uint16_t centre=(uint16_t)analogRead(MIC_CENTRE);
+    const uint16_t right=(uint16_t)analogRead(MIC_RIGHT);
+
+    packet.bytes[position++]=0xA5;
+    packet.bytes[position++]=0x5A;
+    put16(&packet.bytes[position],left); position+=2;
+    put16(&packet.bytes[position],centre); position+=2;
+    put16(&packet.bytes[position],right); position+=2;
+
+    if(position==PACKET_SIZE){
+      if(clientConnected && packetQueue){
+        if(xQueueSend(packetQueue,&packet,0)!=pdTRUE) droppedPackets++;
+      }
+      position=0;
+    }
+  }
+}
+
+void bleTransmitTask(void* parameter){
+  DataPacket packet;
+  for(;;){
+    if(xQueueReceive(packetQueue,&packet,portMAX_DELAY)==pdTRUE){
+      if(clientConnected && txCharacteristic){
+        txCharacteristic->setValue(packet.bytes,PACKET_SIZE);
+        txCharacteristic->notify();
+        sentPackets++;
+      }
+    }
+  }
 }
 
 void setup(){
-  Serial.begin(115200); // USB is for diagnostics/firmware upload only; PCG data remains BLE-only.
+  Serial.begin(115200);
   delay(300);
   Serial.println();
-  Serial.println("ElectroHeart BLE booting...");
-  Serial.println("Expected BLE name: ElectroHeart-BLE");
+  Serial.println("ElectroHeart 3-channel BLE booting");
+
   analogReadResolution(12);
-  analogSetPinAttenuation(PIN_MIC1,ADC_11db);
-  analogSetPinAttenuation(PIN_MIC2,ADC_11db);
-  analogSetPinAttenuation(PIN_MIC3,ADC_11db);
+  analogSetPinAttenuation(MIC_LEFT,ADC_11db);
+  analogSetPinAttenuation(MIC_CENTRE,ADC_11db);
+  analogSetPinAttenuation(MIC_RIGHT,ADC_11db);
+  pinMode(DO_LEFT,INPUT);
+  pinMode(DO_CENTRE,INPUT);
+  pinMode(DO_RIGHT,INPUT);
+
+  packetQueue=xQueueCreate(4,sizeof(DataPacket));
+  if(!packetQueue){
+    Serial.println("ERROR: packet queue allocation failed");
+    while(true) delay(1000);
+  }
+
   BLEDevice::init(DEVICE_NAME);
-  // A 16-byte notification works even if the central keeps the default MTU.\n  // Requesting a larger MTU is optional, not required for reliable 3-channel data.\n  BLEDevice::setMTU(185);
-  Serial.println("BLE stack initialized");
+  BLEDevice::setMTU(185);
   BLEServer* server=BLEDevice::createServer();
   server->setCallbacks(new ServerCallbacks());
   BLEService* service=server->createService(SERVICE_UUID);
-  txCharacteristic=service->createCharacteristic(TX_UUID,BLECharacteristic::PROPERTY_READ|BLECharacteristic::PROPERTY_NOTIFY);
+  txCharacteristic=service->createCharacteristic(
+    TX_UUID,
+    BLECharacteristic::PROPERTY_READ|BLECharacteristic::PROPERTY_NOTIFY
+  );
   txCharacteristic->addDescriptor(new BLE2902());
   service->start();
+
   BLEAdvertising* advertising=BLEDevice::getAdvertising();
-  // Advertise the local name directly in the primary packet.
-  // Advertise the service UUID so Chrome/Edge can reliably discover this BLE peripheral.
-  // Keep scan response enabled so the complete local device name is visible to the chooser.
   advertising->addServiceUUID(SERVICE_UUID);
   advertising->setScanResponse(true);
   advertising->setMinPreferred(0x06);
   advertising->setMaxPreferred(0x12);
-  advertising->start();
-  Serial.println("BLE advertising started with ElectroHeart service UUID and device name.");
-  Serial.println("Open Chrome dashboard and choose ElectroHeart-BLE");
-  nextSample=micros();
+  BLEDevice::startAdvertising();
+
+  Serial.println("BLE name: ElectroHeart-BLE");
+  Serial.println("Service and notify characteristic ready");
+  Serial.println("ADC pins: 34 LEFT, 35 CENTRE, 32 RIGHT");
+  Serial.println("Sampling: 2000 Hz; packet: 160 bytes / 20 frames");
+  Serial.println("Central must negotiate ATT MTU >= 163 for 160-byte notifications");
+
+  const BaseType_t acquisitionOk=xTaskCreatePinnedToCore(
+    acquisitionTask,"PCG_Acquisition",4096,nullptr,3,nullptr,1
+  );
+  const BaseType_t transmitOk=xTaskCreatePinnedToCore(
+    bleTransmitTask,"BLE_Transmission",4096,nullptr,2,nullptr,0
+  );
+  if(acquisitionOk!=pdPASS || transmitOk!=pdPASS){
+    Serial.println("ERROR: FreeRTOS task creation failed");
+    while(true) delay(1000);
+  }
+  Serial.println("ElectroHeart ready; connect from the HTTPS dashboard");
 }
 
 void loop(){
-  uint32_t now=micros();
-  if((int32_t)(now-nextSample)<0)return;
-  nextSample+=SAMPLE_PERIOD_US;
-  appendSample();
-  if(notifyLength>=PACKET_SIZE){
-    if(clientConnected&&txCharacteristic){
-      txCharacteristic->setValue(notifyBuffer,notifyLength);
-      txCharacteristic->notify();
-    }
-    notifyLength=0;
+  static uint32_t lastReport=0;
+  const uint32_t now=millis();
+  if(now-lastReport>=5000){
+    lastReport=now;
+    Serial.printf("BLE client: %s | notifications queued/sent: %lu | dropped queue packets: %lu\n",
+      clientConnected?"YES":"NO",(unsigned long)sentPackets,(unsigned long)droppedPackets);
   }
+  delay(20);
 }
